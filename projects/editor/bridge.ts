@@ -4,7 +4,7 @@ export type Choice = { id: string; name: string }
 export type Action = Choice & { icon: string; category: string }
 export type Tile = {
   index: number; label: string; name: string; symbol: string | null; image: string | null
-  iconColor: string | null; iconSize: number; selected: boolean; canRun: boolean; hasContent: boolean; background: string | null; foreground: string | null
+  iconColor: string | null; iconSize: number; selected: boolean; canRun: boolean; actionId: string; requiresDiscord: boolean; hasContent: boolean; background: string | null; foreground: string | null
 }
 export type Deck = {
   parentId: string; needsDiscord: boolean; folderIds: string[]; infoSlots: number[]; songSlots: number[]; folderSlots: number[]
@@ -15,7 +15,7 @@ export type Deck = {
   hasArgument: boolean; multiline: boolean; hasObsOptions: boolean; canBrowseFile: boolean
   canBrowseFolder: boolean; canClear: boolean; canApply: boolean; canOpenFolder: boolean
   navigationTargets: Choice[]; hasNavigationTarget: boolean; navigationTargetLabel: string
-  editStatus: string; canDeletePage: boolean
+  setupError: string | null; editStatus: string; canDeletePage: boolean
 }
 export type Pair = {
   addresses: string[]; address: string | null; expiry: string; hasLink: boolean

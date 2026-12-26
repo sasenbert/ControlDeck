@@ -129,15 +129,14 @@ async function release() {
   console.log("✓ https://github.com/" + repository + "/releases/tag/" + tag);
 }
 
-async function startVersion() {
-  // Avoid downgrading an existing debug install when starting from a tagged checkout.
+async function localVersion() {
+  // Keep local builds compatible with the checkout and avoid spurious update prompts.
   const tag = await run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*.0.0"], true).catch(() => "");
   return versionPattern.test(tag) ? tag.slice(1) : "1.0.0";
 }
 
 async function main() {
-  const version = Bun.env.CONTROLDECK_BUILD_VERSION ??
-    (process.argv[2]?.startsWith("start:") ? await startVersion() : "1.0.0");
+  const version = Bun.env.CONTROLDECK_BUILD_VERSION ?? await localVersion();
   if (!versionPattern.test(version) || version.startsWith("v")) throw new Error("Expected build version X.0.0");
   switch (process.argv[2]) {
     case "start:android":

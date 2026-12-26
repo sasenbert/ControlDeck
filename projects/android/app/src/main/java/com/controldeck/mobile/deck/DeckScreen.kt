@@ -471,7 +471,7 @@ private fun DeckGrid(page: DeckPage, deck: DeckState, settled: Boolean, position
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val natural = maxHeight * columns / rows + 8.dp
         val edge = when {
-            !preferences.showMonitor -> null
+            !preferences.showMonitor || preferences.metrics.isEmpty() -> null
             preferences.monitorPosition != MonitorPosition.AUTO -> preferences.monitorPosition
             maxWidth - natural >= 140.dp && maxHeight >= 26.dp * preferences.metrics.size -> MonitorPosition.RIGHT
             else -> MonitorPosition.BOTTOM
@@ -551,7 +551,7 @@ private fun SquareGrid(page: DeckPage, deck: DeckState, settled: Boolean, positi
                 val moving by remember(target) { androidx.compose.runtime.derivedStateOf { location.value != target } }
                 val animated = size.zIndex(if (moving) 1f else 0f).offset { location.value }
                     .graphicsLayer { scaleX = entrance.value; scaleY = entrance.value }
-                DeckTile(tile, song, preferences, deck.states[tile.state], level, enabled && !moving, animated, side,
+                DeckTile(tile, song, preferences, if (tile.needsSetup) "setup" else deck.states[tile.state], level, enabled && !moving, animated, side,
                     position = position.takeIf { counter }) { press(index) }
             }
         }
@@ -589,11 +589,12 @@ private fun DeckTile(key: DeckKey, song: Song?, preferences: LocalPreferences, s
             else -> tr("status.active")
         }
         "off", null -> ""
+        "setup" -> tr("status.setup")
         "unavailable" -> tr("status.unavailable")
         else -> (state.trimEnd('%', ' ').trim().toIntOrNull() ?: level)?.let { tr("status.percent", it) }.orEmpty()
     }
     val shape = RoundedCornerShape(7.dp)
-    val interactive = enabled && state != "unavailable"
+    val interactive = enabled && !key.needsSetup && state != "unavailable"
     val behavior = if (position != null) Modifier
     else Modifier.pointerInput(key, interactive) {
         if (!interactive) return@pointerInput

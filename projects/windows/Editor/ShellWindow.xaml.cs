@@ -94,7 +94,16 @@ public sealed partial class ShellWindow : Window, IEditorDialogs
             if (choices.Length == 0) throw new LocalizedError("discord.noChoices");
             var list = new ListView { ItemsSource = choices, DisplayMemberPath = nameof(DiscordChoice.Name),
                 MaxHeight = 360, MinWidth = 280, SelectionMode = ListViewSelectionMode.Single };
-            var dialog = CreateDialog(Strings.Get(title), list, Strings.Get("app.done"));
+            var search = new TextBox { PlaceholderText = Strings.Get("discord.filter") };
+            search.TextChanged += (_, _) =>
+            {
+                var query = search.Text.Trim();
+                list.SelectedIndex = -1;
+                list.ItemsSource = choices.Where(item => item.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || item.Id.Contains(query, StringComparison.Ordinal)).ToArray();
+            };
+            var content = new StackPanel { Spacing = 8, Children = { search, list } };
+            var dialog = CreateDialog(Strings.Get(title), content, Strings.Get("app.done"));
             dialog.IsPrimaryButtonEnabled = false;
             list.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = list.SelectedItem != null;
             return await dialog.ShowAsync() == ContentDialogResult.Primary ? list.SelectedItem as DiscordChoice : null;

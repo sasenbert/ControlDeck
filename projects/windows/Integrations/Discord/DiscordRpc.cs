@@ -18,7 +18,13 @@ internal sealed class DiscordRpc(string directory) : IDisposable
     private volatile bool reconnectRequired;
 
     internal event Action? Changed;
-    internal IReadOnlyDictionary<string, string> States => states;
+    private static readonly Dictionary<string, string> Offline = new()
+    {
+        ["discord.mute"] = "unavailable", ["discord.deafen"] = "unavailable",
+        ["discord.voiceMode"] = "unavailable", ["discord.leave"] = "unavailable",
+        ["discord.voiceChannel"] = "unavailable", ["discord.textChannel"] = "unavailable"
+    };
+    internal IReadOnlyDictionary<string, string> States => account == null ? Offline : states;
     internal object Status => new { linked = oauth.Linked, account, message = problem };
 
     internal async Task Monitor(CancellationToken stopping)

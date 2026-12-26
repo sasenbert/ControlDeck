@@ -11,7 +11,7 @@ namespace ControlDeck.Editor;
 public sealed record DeckChoice(string Id, string Name);
 public sealed record IconChoice(string? Id, string Name);
 public sealed record TileViewModel(int Index, string Label, string Name, string? Symbol, string? Image,
-    string? Background, string? Foreground, bool Selected, bool HasContent, bool CanRun, int IconSize, string? IconColor);
+    string? Background, string? Foreground, bool Selected, bool HasContent, bool CanRun, string ActionId, bool RequiresDiscord, int IconSize, string? IconColor);
 
 internal interface IEditorDialogs
 {
@@ -91,7 +91,7 @@ public sealed partial class EditorViewModel : ObservableObject
 
     partial void OnLabelChanged(string value) => MarkDirty();
     partial void OnKeyColorChanged(Color value) => MarkDirty();
-    partial void OnArgumentChanged(string value) => MarkDirty(preview: false);
+    partial void OnArgumentChanged(string value) => MarkDirty();
 
     partial void OnSelectedNavigationTargetChanged(DeckChoice? value)
     {
@@ -199,7 +199,9 @@ public sealed partial class EditorViewModel : ObservableObject
         return new(slot, title, Strings.Format("deck.keyDescription", slot + 1,
             title.Length == 0 ? Strings.Get("deck.empty") : title), ActionCatalog.IconId(key), key.Image,
             hasColor ? ThemeColors.Hex(color) : null,
-            hasColor ? ThemeColors.UseDarkForeground(color) ? "black" : "white" : null, slot == index, custom, CanRun(key), key.IconSize, key.IconColor);
+            hasColor ? ThemeColors.UseDarkForeground(color) ? "black" : "white" : null, slot == index, custom, CanRun(key),
+            key.Action, key.Action is "discord.mute" or "discord.deafen" or "discord.voiceChannel" or
+                "discord.textChannel" or "discord.voiceMode" or "discord.leave", key.IconSize, key.IconColor);
     }
 
     private bool IsTile(int slot) => slot >= 0 && slot < page.Keys.Length;
@@ -254,11 +256,10 @@ public sealed partial class EditorViewModel : ObservableObject
         loading = false;
     }
 
-    private void MarkDirty(bool preview = true)
+    private void MarkDirty()
     {
         if (loading) return;
         CanApply = dirty = true;
-        if (!preview) return;
         var position = index % page.TilesPerScreen;
         Tiles[position] = CreateTile(index, DraftKey());
     }

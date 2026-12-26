@@ -35,10 +35,7 @@ internal static class WindowsActions
                 Send(ParseChord(argument));
                 break;
             case "system.macro":
-                var steps = argument.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(ParseStep).ToArray();
-                if (steps.Length is < 1 or > 32 || steps.Sum(step => step.Delay) > 4000)
-                    throw new LocalizedError("error.macro");
+                var steps = ParseMacro(argument);
                 foreach (var (delay, keys) in steps)
                 {
                     cancel.ThrowIfCancellationRequested();
@@ -60,7 +57,16 @@ internal static class WindowsActions
         }
     }
 
-    private static void RequireLocalPath(string path)
+    internal static (int Delay, ushort[]? Keys)[] ParseMacro(string argument)
+    {
+        var steps = argument.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(ParseStep).ToArray();
+        if (steps.Length is < 1 or > 32 || steps.Sum(step => step.Delay) > 4000)
+            throw new LocalizedError("error.macro");
+        return steps;
+    }
+
+    internal static void RequireLocalPath(string path)
     {
         if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal))
             throw new LocalizedError("error.localPath");
@@ -83,7 +89,7 @@ internal static class WindowsActions
         return (delay, null);
     }
 
-    private static ushort[] ParseChord(string chord)
+    internal static ushort[] ParseChord(string chord)
     {
         var parts = chord.Split('+', StringSplitOptions.TrimEntries);
         if (parts.Length is < 1 or > 6) throw new LocalizedError("error.chord");

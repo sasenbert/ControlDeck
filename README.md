@@ -19,3 +19,7 @@ ControlDeck turns your Android phone into a customizable control panel for your 
 Install both apps and connect your devices to the same local network. Open **Devices** in the Windows app, choose **Pair with PC** on Android, and scan the QR code. Add actions in the Windows editor; they sync to your phone.
 
 Windows 10 (version 2004 or later) or Windows 11, 64-bit, is required. The Android app requires Android 7 or later. Discord controls require access to Discord RPC.
+
+For voice and text buttons, connect the Discord desktop client in Settings. Select a server and channel with **Choose channel**, or right-click the channel in Discord, copy its link and paste it into the button editor. The link can be saved before connecting. Joining requires a server voice channel and permission to enter it.
+
+Use the grid button to choose rows and columns per screen. Change the total button count separately to add more screens. Android swaps rows and columns in portrait and keeps button order. Buttons marked **Setup needed** stay disabled until their settings are complete.

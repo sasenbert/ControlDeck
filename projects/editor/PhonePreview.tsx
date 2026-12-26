@@ -43,8 +43,8 @@ function reading(metric: string, hw: PhonePreview['hardware']): [string,string,n
   const format = (n:number) => n.toLocaleString(undefined,{maximumFractionDigits:2})
   const unit = (key:string, n:number) => t(key).replace('{0}',format(n))
   switch (metric) {
-    case 'TEMPERATURE': return [t('status.gpu'),hw.gpuCelsius == null ? missing : unit('status.celsius',hw.gpuCelsius)]
-    case 'MEMORY': return [t('status.ram'), hw.usedGiB == null ? missing :
+    case 'TEMPERATURE': return [t('monitor.gpuTemp'),hw.gpuCelsius == null ? missing : unit('status.celsius',hw.gpuCelsius)]
+    case 'MEMORY': return [t('monitor.memory'), hw.usedGiB == null ? missing :
       hw.ramGiB == null ? unit('status.gib',hw.usedGiB) : unit('monitor.used',hw.usedGiB).replace('{1}',format(hw.ramGiB))]
     case 'DOWNLOAD': case 'UPLOAD': {
       const rate = hw[metric === 'DOWNLOAD' ? 'downloadBps' : 'uploadBps']

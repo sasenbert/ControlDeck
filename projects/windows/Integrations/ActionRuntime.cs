@@ -124,6 +124,7 @@ internal sealed class ActionRuntime : IDisposable
         {
             cancel.ThrowIfCancellationRequested();
             if (!isCurrent()) return (new("error.outdated"), null);
+            if (ActionSetup.Check(key) is { } error) return (error, null);
             if (key.Action.StartsWith("spotify.", StringComparison.Ordinal))
             {
                 var result = await spotify.Execute(key, isCurrent, cancel);

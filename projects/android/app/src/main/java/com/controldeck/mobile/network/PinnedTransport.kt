@@ -73,7 +73,7 @@ internal fun pinnedTransport(endpoint: Endpoint): OkHttpClient {
         .connectTimeout(4, TimeUnit.SECONDS)
         .writeTimeout(4, TimeUnit.SECONDS)
         .readTimeout(5, TimeUnit.SECONDS)
-        .pingInterval(5, TimeUnit.SECONDS)
+        .pingInterval(10, TimeUnit.SECONDS)
         .followRedirects(false)
         .followSslRedirects(false)
         .retryOnConnectionFailure(false)

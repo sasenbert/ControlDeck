@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ControlDeck.Deck;
+using ControlDeck.Integrations;
 using ControlDeck.Networking;
 using ControlDeck.Localization;
 
@@ -9,8 +10,8 @@ public sealed partial class EditorViewModel
 {
     internal object Snapshot() => new
     {
-        needsDiscord = page.Keys.Any(k => k.Action is "discord.mute" or "discord.deafen" or
-            "discord.voiceChannel" or "discord.textChannel" or "discord.voiceMode" or "discord.leave"),
+        setupError = ActionSetup.Check(DraftKey())?.Message,
+        needsDiscord = Tiles.Any(tile => tile.RequiresDiscord),
         parentId = folderHistory.FirstOrDefault(id => profile.Pages.Any(p => p.Id == id))
             ?? profile.Pages.First(p => !p.IsFolder).Id,
         folderIds = profile.Pages.Where(p => p.IsFolder).Select(p => p.Id),
@@ -26,7 +27,7 @@ public sealed partial class EditorViewModel
         NavigationTargetLabel, EditStatus, canDeletePage = page.IsFolder || profile.Pages.Count(p => !p.IsFolder) > 1
     };
 
-    private static bool CanRun(DeckKey key) => ActionCatalog.Find(key.Action) is { Category: not "navigation" };
+    private static bool CanRun(DeckKey key) => ActionCatalog.Find(key.Action) is { Category: not "navigation" } && ActionSetup.Check(key) == null;
 
     private async Task TileCommand(string command, int slot, DeckServer server)
     {

@@ -62,8 +62,8 @@ internal fun Meter(metric: Metric, hw: Hardware, prefs: LocalPreferences, modifi
         else -> percent?.let { tr("status.percent", it) }
     }
     val label = when (metric) {
-        Metric.TEMPERATURE -> tr("status.gpu")
-        Metric.MEMORY -> tr("status.ram")
+        Metric.TEMPERATURE -> tr("monitor.gpuTemp")
+        Metric.MEMORY -> tr("monitor.memory")
         else -> tr(metric.label)
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -73,7 +73,7 @@ internal fun Meter(metric: Metric, hw: Hardware, prefs: LocalPreferences, modifi
             Text(value ?: tr("status.noMeasurement"), style = MaterialTheme.typography.labelSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (prefs.meterBars && metric in listOf(Metric.CPU, Metric.GPU, Metric.RAM)) {
+        if (prefs.meterBars && (metric == Metric.CPU || metric == Metric.GPU || metric == Metric.RAM)) {
             val progress = animateFloatAsState((percent ?: 0) / 100f,
                 if (prefs.reduceMotion) snap() else spring(dampingRatio = 1f, stiffness = 220f), label = label)
             LinearProgressIndicator(progress = { progress.value }, modifier = Modifier.fillMaxWidth().height(3.dp),

@@ -10,6 +10,7 @@ internal const val DECK_ROWS = 3
 
 data class DeckKey(
     val action: String = "",
+    val needsSetup: Boolean = false,
     val label: String = "",
     val icon: String = "",
     val color: String = "#2A353D",
@@ -56,6 +57,7 @@ data class Configuration(val revision: String, val profiles: List<DeckProfile>, 
             DeckPage(page.getString("id"), pageName, page.getJSONArray("keys").objects { key ->
                 DeckKey(
                     action = key.getString("action"),
+                    needsSetup = key.optBoolean("needsSetup"),
                     label = Strings.lookup(key.optString("labelKey")) ?: key.getString("label"),
                     icon = key.getString("icon"),
                     color = key.getString("color"),

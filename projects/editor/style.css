@@ -100,6 +100,8 @@ section { border-top: 1px solid var(--line); padding-block: 18px; display: grid;
 section > :is(div,label), form { width: 100% }
 .fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto; gap: 9px; align-items: end }
 .bottom { align-items: end }
+.inspector input[type=range] { flex: 1; align-self: center; accent-color: var(--accent) }
+.inspector input[aria-invalid=true] { border-color: var(--accent) }
 aside { min-height: 0; display: flex; flex-direction: column; padding: 22px 14px 0; gap: 13px; background: var(--panel); border-left: 1px solid var(--line) }
 aside h2 { padding-inline: 5px }
 summary { list-style: none; padding: 10px 8px; font-weight: 600; border-radius: 4px }
@@ -199,7 +201,7 @@ button.primary:disabled { background: var(--control); border-color: var(--line);
 .symbols p { grid-column: 1/-1 }
 #icons .row button { width: auto }
 #icons .row { border-top: 1px solid var(--line); padding-top: 10px }
-#icons input[type=range] { width: 100%; min-height: 18px; padding: 0 }
+:is(#icons,.inspector) input[type=range] { width: 100%; min-height: 18px; padding: 0 }
 
 select, option, optgroup { background: var(--field); color: var(--text) }
 @supports (appearance: base-select) {

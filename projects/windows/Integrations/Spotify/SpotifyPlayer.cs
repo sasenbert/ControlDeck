@@ -103,7 +103,7 @@ internal sealed class SpotifyPlayer
         if (info.AutoRepeatMode is { } repeat) states["spotify.repeat"] = repeat == MediaPlaybackAutoRepeatMode.None ? "off" : "on";
     }
 
-    private static void Open(DeckKey key)
+    internal static string BuildUri(DeckKey key)
     {
         var arg = key.Argument.Trim();
         string uri;
@@ -118,7 +118,7 @@ internal sealed class SpotifyPlayer
             if (arg.Length == 0) throw new LocalizedError("spotify.query");
             uri = "spotify:search:" + Uri.EscapeDataString(arg);
         }
-        Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose();
+        return uri;
     }
 
     internal async Task<ActionNotice?> Execute(DeckKey key, Func<bool> current, CancellationToken cancel)
@@ -126,7 +126,7 @@ internal sealed class SpotifyPlayer
         var arg = key.Argument.Trim();
         if (key.Action is "spotify.collection" or "spotify.search")
         {
-            Open(key);
+            Process.Start(new ProcessStartInfo(BuildUri(key)) { UseShellExecute = true })?.Dispose();
             return null;
         }
         if (key.Action == "spotify.volume")

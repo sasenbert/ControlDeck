@@ -1,6 +1,8 @@
 package com.controldeck.mobile.network
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.ui.graphics.asImageBitmap
@@ -37,6 +39,20 @@ import java.io.IOException
 import javax.net.ssl.SSLPeerUnverifiedException
 
 internal class DeckConnection(application: Application) : AndroidViewModel(application) {
+    private companion object {
+        const val COMMAND_WINDOW = 1500L
+        const val LIVE_TIMEOUT = 10000L
+    }
+
+    private val connectivity = application.getSystemService(ConnectivityManager::class.java)
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            handler.post {
+                if (running && socket == null && _deck.value.connection == Connection.OFFLINE) connect()
+            }
+        }
+    }
+    private var watchingNetwork = false
     private val store = DeviceStore(application)
     private val handler = Handler(Looper.getMainLooper())
     private var host = store.pairedHost()
@@ -89,12 +105,18 @@ internal class DeckConnection(application: Application) : AndroidViewModel(appli
     }
 
     fun start() {
+        if (running) return
         running = true
+        watchingNetwork = runCatching { connectivity?.registerDefaultNetworkCallback(networkCallback) }.isSuccess
         if (_deck.value.connection !in setOf(Connection.REVOKED, Connection.UNTRUSTED)) connect()
     }
 
     fun stop() {
         running = false
+        if (watchingNetwork) {
+            connectivity?.unregisterNetworkCallback(networkCallback)
+            watchingNetwork = false
+        }
         disconnect()
         if (_deck.value.connection in setOf(Connection.ONLINE, Connection.CONNECTING)) showConnection(Connection.OFFLINE)
     }
@@ -230,7 +252,7 @@ internal class DeckConnection(application: Application) : AndroidViewModel(appli
         val state = _deck.value
         val revision = state.configuration?.revision ?: return null
         if (revision != visibleRevision || state.connection != Connection.ONLINE || pendingSequence != null ||
-            SystemClock.elapsedRealtime() - lastLive > 1500L || lease.isEmpty()) return null
+            SystemClock.elapsedRealtime() - lastLive >= COMMAND_WINDOW || lease.isEmpty()) return null
         val id = ++sequence
         val request = JSONObject().put("type", "press").put("revision", revision).put("profile", profile.id)
             .put("page", page.id).put("index", index).put("lease", lease).put("sequence", id)
@@ -260,7 +282,7 @@ internal class DeckConnection(application: Application) : AndroidViewModel(appli
                     sendPreview()
                     sequence = 0
                     lastLive = SystemClock.elapsedRealtime()
-                    handler.postDelayed(heartbeat, 2600)
+                    handler.postDelayed(heartbeat, COMMAND_WINDOW)
                 }
             }
 
@@ -311,7 +333,7 @@ internal class DeckConnection(application: Application) : AndroidViewModel(appli
     private fun readMessage(message: JSONObject, configuration: Configuration?, pin: String) {
         when (message.optString("type")) {
             "configuration" -> if (configuration != null) {
-                lastLive = SystemClock.elapsedRealtime()
+                lease = ""
                 _deck.value = _deck.value.copy(configuration = configuration)
                 runCatching { store.saveConfiguration(message, pin) }
             }
@@ -321,6 +343,8 @@ internal class DeckConnection(application: Application) : AndroidViewModel(appli
                 lease = message.optString("lease")
                 lastLive = SystemClock.elapsedRealtime()
                 retry = 0
+                handler.removeCallbacks(heartbeat)
+                handler.postDelayed(heartbeat, COMMAND_WINDOW)
                 _deck.value = _deck.value.copy(connection = Connection.ONLINE, hardware = Hardware.read(hardware),
                     states = states.keys().asSequence().associateWith { states.optString(it) })
             }
@@ -345,10 +369,18 @@ internal class DeckConnection(application: Application) : AndroidViewModel(appli
     private fun checkHeartbeat() {
         if (socket == null) return
         val elapsed = SystemClock.elapsedRealtime() - lastLive
-        if (elapsed >= 2600L) {
-            disconnect()
-            scheduleRetry()
-        } else handler.postDelayed(heartbeat, 2600L - elapsed)
+        when {
+            elapsed >= LIVE_TIMEOUT -> {
+                disconnect()
+                scheduleRetry()
+            }
+            elapsed >= COMMAND_WINDOW -> {
+                lease = ""
+                _deck.value = _deck.value.copy(connection = Connection.CONNECTING)
+                handler.postDelayed(heartbeat, LIVE_TIMEOUT - elapsed)
+            }
+            else -> handler.postDelayed(heartbeat, COMMAND_WINDOW - elapsed)
+        }
     }
 
     private fun lost(webSocket: WebSocket, revoked: Boolean = false, pinMismatch: Boolean = false) {

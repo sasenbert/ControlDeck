@@ -110,22 +110,34 @@ function LayoutPicker({deck}: {deck: Deck}) {
             if (Number(limit) !== deck.tilesPerScreen) resize(capacity, columns)
             if (!valid) setLimit(String(deck.tilesPerScreen))
           }} onChange={event => setLimit(event.target.value)}/></label>
-        <label>{t('deck.columns')}<select value={columns} onChange={event => resize(capacity,Number(event.target.value))}>
-          {Array.from({length:10},(_,i) => i+1).filter(n => n <= capacity && capacity <= n*6)
+        <label>{t('deck.columns')}<select value={columns} onChange={event => {
+          const width = Number(event.target.value)
+          const size = width * (valid ? rows : 1)
+          setLimit(String(size))
+          resize(size, width)
+        }}>
+          {Array.from({length:10},(_,i) => i+1)
             .map(n => <option key={n}>{n}</option>)}
+        </select></label>
+        <label>{t('deck.rows')}<select value={valid ? rows : 1} onChange={event => {
+          const size = columns * Number(event.target.value)
+          setLimit(String(size))
+          resize(size, columns)
+        }}>
+          {Array.from({length:6}, (_, i) => <option key={i+1}>{i+1}</option>)}
         </select></label>
         {valid && <div className="mini-grid" style={{gridTemplateColumns:'repeat('+columns+', 12px)'}}>
           {Array.from({length:capacity},(_,i) => <b key={i} data-used={i < Number(total)}/>)}
         </div>}
         <p>{valid && Number(total) > 0 && t('deck.layoutSummary').replace('{0}',String(columns))
           .replace('{1}',String(rows)).replace('{2}',String(Math.ceil(Number(total)/capacity)))}</p>
-        <button type="button" popoverTarget="layout" popoverTargetAction="hide">{t('app.done')}</button>
+        <button className="primary" type="button" popoverTarget="layout" popoverTargetAction="hide">{t('app.done')}</button>
       </form>
     </div>
   </>
 }
 
-function Preview({deck, song, preview}: {preview: PhonePreview; deck: Deck; song: Song | null}) {
+function Preview({deck, song, preview, connected}: {connected: boolean; preview: PhonePreview; deck: Deck; song: Song | null}) {
   const menu = useRef<HTMLDivElement>(null)
   const [context, setContext] = useState(deck.tiles[0])
   function choose(command: string) {
@@ -204,7 +216,7 @@ function Preview({deck, song, preview}: {preview: PhonePreview; deck: Deck; song
     </button>)}
     <div ref={menu} className="tile-menu" popover="auto">
       <button onClick={() => choose('select')}><Icon name="Pencil"/>{t('deck.edit')}</button>
-      <button disabled={!context.canRun} onClick={() => choose('runTile')}><Icon name="Play"/>{t('deck.run')}</button>
+      <button disabled={!context.canRun || (context.requiresDiscord && !connected)} onClick={() => choose('runTile')}><Icon name="Play"/>{t('deck.run')}</button>
       <button disabled={!context.hasContent || !deck.tiles.some(k => !k.hasContent)}
         onClick={() => choose('duplicateTile')}><Icon name="Copy"/>{t('deck.duplicate')}</button>
       <button disabled={!context.hasContent} onClick={() => choose('deleteTile')}><Icon name="Trash2"/>{t('app.delete')}</button>
@@ -217,14 +229,16 @@ function Preview({deck, song, preview}: {preview: PhonePreview; deck: Deck; song
 
 function Inspector({d, icons, connected, open}: {d: Deck; icons: Choice[]; connected: boolean; open: () => void}) {
   const tile = d.tiles.find(item => item.selected)!
-  const field = { value: d.argument, onBlur: () => send('commit'), maxLength: 2048, placeholder: d.argumentHint,
+  const volume = tile.actionId === 'audio.set' || tile.actionId === 'discord.volumeSet'
+  const timer = tile.actionId === 'spotify.sleep'
+  const field = { value: d.argument, onBlur: () => send('commit'), maxLength: 2048, placeholder: d.discordChannel ? "https://discord.com/channels/…" : d.argumentHint,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => edit('argument', e.target.value) }
   return <section className="inspector">
     <div className="row">
       <h2 key={d.index}>{d.keyTitle}</h2>
       {!tile.hasContent && <button className="primary" onClick={() => document.getElementById('action-search')?.focus()}>
         <Icon name="Plus"/>{t('deck.chooseAction')}</button>}
-      {tile.canRun && <button onClick={() => send('runTile',d.pageId,d.index)}><Icon name="Play"/>{t('deck.run')}</button>}
+      {tile.canRun && <button disabled={tile.requiresDiscord && !connected} onClick={() => send('runTile',d.pageId,d.index)}><Icon name="Play"/>{t('deck.run')}</button>}
       {(d.canClear || d.canApply) && <button title={t('deck.clear')} aria-label={t('deck.clear')} onClick={() => send('clear')}>
         <Icon name="Trash2"/></button>}
     </div>
@@ -235,9 +249,6 @@ function Inspector({d, icons, connected, open}: {d: Deck; icons: Choice[]; conne
       <input type="color" value={d.color} title={t('deck.color')} aria-label={t('deck.color')}
         onChange={e => edit('color', e.target.value)} />
     </div>}
-    {d.discordChannel && connected && <button onClick={() => send('discordChannel')}>
-      <Icon name="Chat"/>{t(d.argument ? 'discord.changeChannel' : 'discord.chooseChannel')}
-    </button>}
     {d.hasObsOptions && <button onClick={() => send('obs')}>{t('obs.configure')}</button>}
     {d.hasNavigationTarget && <div className="row bottom">
       <label>{d.navigationTargetLabel}
@@ -249,10 +260,18 @@ function Inspector({d, icons, connected, open}: {d: Deck; icons: Choice[]; conne
       {d.canOpenFolder && <button onClick={open}>{t('nav.openFolder')}</button>}
     </div>}
     {d.hasArgument && <div className="row bottom">
-      <label>{d.argumentHint}{d.multiline ? <textarea {...field} rows={3}/> : <input {...field}/>}</label>
+      <label>{d.argumentHint}{d.multiline ? <textarea {...field} rows={3}/> : <input {...field}
+        type={volume || timer ? 'number' : 'text'} min={0} max={timer ? 1440 : 100} aria-invalid={!!d.setupError}/>}</label>
+      {volume && <input type="range" min={0} max={100} aria-label={d.argumentHint}
+        value={d.argument || '0'} onChange={e => edit('argument', e.target.value)}/>}
+      {d.discordChannel && <button className="primary" disabled={!connected} title={connected ? undefined : t('discord.required')}
+        onClick={() => send('discordChannel')}>
+        <Icon name="Chat"/>{t(d.argument ? 'discord.changeChannel' : 'discord.chooseChannel')}
+      </button>}
       {d.canBrowseFile && <button onClick={() => send('file')}>{t('deck.selectFile')}</button>}
       {d.canBrowseFolder && <button onClick={() => send('folder')}>{t('deck.selectFolder')}</button>}
     </div>}
+    {d.setupError && <p role="status">{d.setupError}</p>}
     {d.editStatus && <p role="alert">{d.editStatus}</p>}
   </section>
 }
@@ -283,7 +302,7 @@ export function Workspace({deck: d, actions, icons, status, song, preview}: {pre
             {t(busy ? 'app.cancel' : 'discord.connect')}
           </button>
         </div>}
-        <Preview song={song} preview={preview} deck={d}/>
+        <Preview connected={connected} song={song} preview={preview} deck={d}/>
         <div className="row controls">
           <LayoutPicker key={d.pageId} deck={d}/>
           {d.screens.length > 1 && <label>{t('deck.screen')}
