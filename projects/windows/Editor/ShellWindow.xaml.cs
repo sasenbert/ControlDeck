@@ -52,11 +52,12 @@ public sealed partial class ShellWindow : Window, IEditorDialogs
     {
         Root.RequestedTheme = preferences.Light ? ElementTheme.Light : ElementTheme.Dark;
         var bar = AppWindow.TitleBar;
-        var background = preferences.Light ? Microsoft.UI.Colors.White : Windows.UI.Color.FromArgb(255, 17, 17, 17);
+        var background = preferences.Light ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
         Header.BorderBrush = new SolidColorBrush(preferences.Light
             ? Windows.UI.Color.FromArgb(255, 228, 228, 228)
             : Windows.UI.Color.FromArgb(255, 48, 48, 48));
         Header.Background = new SolidColorBrush(background);
+        Root.Background = preferences.Light ? null : Header.Background;
         bar.ButtonBackgroundColor = bar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
         bar.ButtonForegroundColor = preferences.Light ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White;
         bar.ButtonHoverBackgroundColor = preferences.Light ? Windows.UI.Color.FromArgb(255, 238, 238, 238)

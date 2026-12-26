@@ -7,6 +7,7 @@ import { send, t, useEditor } from './bridge'
 import { Workspace } from './Deck'
 import { Settings, Updates } from './Settings'
 import { Icon } from './Icon'
+import { amoledAlgorithm } from './theme'
 import './style.css'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -21,7 +22,7 @@ function Editor() {
   const {light, accent, ink, reduceMotion} = status ?? {}
   const motion = !systemReduced && !reduceMotion
   const design = useMemo<ThemeConfig>(() => ({
-    algorithm: light ? theme.defaultAlgorithm : theme.darkAlgorithm,
+    algorithm: light ? theme.defaultAlgorithm : amoledAlgorithm,
     token: accent ? {motion, colorPrimary: accent} : {motion},
     components: accent ? {Button: {primaryColor: ink}} : undefined
   }), [light, accent, ink, motion])

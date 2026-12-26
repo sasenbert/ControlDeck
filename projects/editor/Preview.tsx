@@ -3,6 +3,7 @@ import { memo, useState } from 'react'
 import { beginDrag } from './drag'
 import { send, t, type Deck, type Song, type PhonePreview } from './bridge'
 import { Icon } from './Icon'
+import { amoledAlgorithm } from './theme'
 import { geometry, Monitor, sampleDisplay } from './PhonePreview'
 import './preview.css'
 
@@ -27,7 +28,7 @@ export function Preview({deck, song, preview, connected}: {connected: boolean; p
           width:sample.portrait?sampleDisplay.width:360, height:sample.portrait?sampleDisplay.height:660})} icon={<Icon name="ArrowClockwise"/>}/>
       </>}
     </Flex>
-    <ConfigProvider theme={{algorithm:display.light ? theme.defaultAlgorithm : theme.darkAlgorithm}}>
+    <ConfigProvider theme={{algorithm:display.light ? theme.defaultAlgorithm : amoledAlgorithm}}>
       <div className="stage">
         <div className="phone-frame" style={{'--ratio':ratio,aspectRatio:ratio} as React.CSSProperties}>
           <div className="phone-content" data-light={display.light}
