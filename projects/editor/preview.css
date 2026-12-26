@@ -1,5 +1,5 @@
 .phone-frame { width: min(100%, calc(100cqh * var(--ratio)), 1000px); container-type: inline-size; position: relative }
-.phone-content { position: absolute; inset: 0; background: black; color: white; --border: #373f49 }
+.phone-content { position: absolute; inset: 0; color: white }
 .phone-content[data-light=true] { background: white; color: black; --border: #d7dce2 }
 
 .phone-meter { position: absolute; display: flex; flex-wrap: wrap; align-content: center; overflow: hidden; font-variant-numeric: tabular-nums }

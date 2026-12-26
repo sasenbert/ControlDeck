@@ -38,7 +38,7 @@ export function Preview({deck, song, preview, connected}: {connected: boolean; p
     <ConfigProvider theme={{algorithm:display.light ? theme.defaultAlgorithm : graphiteAlgorithm}}>
       <div className="stage">
         <div className="phone-frame" style={{'--ratio':ratio,aspectRatio:ratio} as React.CSSProperties}>
-          <div className="phone-content" data-light={display.light} data-sample={!phone}
+          <div className="phone-content" data-light={display.light}
             style={{fontSize:(100/display.width)+'cqw','--meter':phone ? display.accent : 'var(--ant-color-primary)'} as React.CSSProperties}>
             <Monitor layout={layout} display={display} hardware={preview.hardware}/>
             <div className="preview" style={layout.grid}>

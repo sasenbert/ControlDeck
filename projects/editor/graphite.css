@@ -1,7 +1,9 @@
-.graphite.ant-layout {
+:is(.graphite, .phone-content[data-light=false]) {
   --rim: inset 0 1px 0 rgb(255 255 255 / 9%);
   --lift: var(--rim), 2px 4px 8px rgb(0 0 0 / 26%), -2px -2px 5px rgb(255 255 255 / 4%);
   --recess: inset 2px 3px 6px rgb(0 0 0 / 27%), 0 1px 0 rgb(255 255 255 / 9%);
+}
+.graphite.ant-layout {
   box-shadow: inset 12vw 14vh 26vw rgb(255 255 255 / 6%), inset -12vw -10vh 26vw rgb(0 0 0 / 20%);
   padding: clamp(10px, 1.4vw, 22px);
   gap: 16px;
@@ -34,27 +36,27 @@
 .graphite .library .ant-collapse-header { font-weight: 500 }
 .graphite .library .ant-collapse-item-active { background: rgb(0 0 0 / 13%); border-radius: 9px }
 .graphite .phone-choice { color: #c4c6cb }
-.graphite .stage { margin: 4px 8px 8px }
-.graphite .phone-content[data-sample=true] {
+.stage { margin: 4px 8px 8px }
+.phone-content[data-light=false] {
   --border: #484a50;
   background: #242528;
   border-radius: 10px;
   box-shadow: 0 0 0 8px #242528, 0 1px 0 8px rgb(255 255 255 / 12%), 0 -2px 5px 8px rgb(0 0 0 / 24%);
 }
-.graphite [data-sample=true] .tile.ant-btn {
+.phone-content[data-light=false] .tile.ant-btn {
   border-style: solid;
   border-radius: clamp(5px, 1.3cqw, 12px);
   box-shadow: var(--lift);
 }
-.graphite [data-sample=true] .tile[data-empty=true][aria-pressed=false]:not(:hover) {
+.phone-content[data-light=false] .tile[data-empty=true][aria-pressed=false]:not(:hover) {
   background: #313236;
   color: #989aa1;
   border-color: rgb(255 255 255 / 6%);
 }
-.graphite [data-sample=true] .tile[aria-pressed=true] {
+.phone-content[data-light=false] .tile[aria-pressed=true] {
   box-shadow: var(--recess), inset 0 0 0 1px var(--ant-color-primary);
 }
-.graphite [data-sample=true] .tile[data-empty=true] .icon { font-size: min(18cqw, 22px) }
+.phone-content[data-light=false] .tile[data-empty=true] .icon { font-size: min(18cqw, 22px) }
 .graphite .ant-input::placeholder { color: #aeb0b6 }
 .graphite .ant-select-arrow { color: #b7b9bf }
 .graphite[data-reduced=false] .ant-btn { transition: transform 180ms cubic-bezier(.25,1.35,.4,1), background-color 140ms, border-color 140ms, color 140ms }

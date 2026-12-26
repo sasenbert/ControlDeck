@@ -36,7 +36,7 @@ internal fun DeckSettings(
     val colors = MaterialTheme.colorScheme
     LaunchedEffect(selected, update.version) { if (selected == 4) acknowledge() }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().deckPanel(prefs.light).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close, modifier = Modifier.semantics { contentDescription = tr("app.done") }) {
                 DeckIcon("ArrowLeft", colors.onSurface)
             }
@@ -59,11 +59,11 @@ internal fun DeckSettings(
         } else HorizontalDivider(color = colors.outlineVariant)
         Row(Modifier.fillMaxSize()) {
             if (!compact) {
-                Column(Modifier.width(184.dp).fillMaxHeight().deckScroll().padding(10.dp)) {
+                Column(Modifier.width(184.dp).fillMaxHeight().deckPanel(prefs.light).deckScroll().padding(10.dp)) {
                     sections.forEachIndexed { index, (icon, label) ->
                         val active = selected == index
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                            .background(if (active) colors.primaryContainer else colors.background)
+                            .background(if (active) colors.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
                             .clickable { selected = index }.heightIn(min = 48.dp).padding(horizontal = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             DeckIcon(icon, if (active) colors.primary else colors.onSurfaceVariant)

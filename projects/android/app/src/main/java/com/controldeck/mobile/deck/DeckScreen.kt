@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,14 +48,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,22 +85,6 @@ import com.controldeck.mobile.network.DeckConnection
 import com.controldeck.mobile.localization.tr
 import com.controldeck.mobile.updates.AppUpdates
 import kotlinx.coroutines.launch
-
-private val dark = darkColorScheme(
-    primary = Color(0xFF78E0C1), onPrimary = Color(0xFF0C3129),
-    background = Color(0xFF101317), onBackground = Color(0xFFF4F4F4),
-    surface = Color(0xFF22282F), onSurface = Color(0xFFF4F4F4),
-    surfaceVariant = Color(0xFF2A3038), onSurfaceVariant = Color(0xFFBFC3CA),
-    surfaceContainerLowest = Color(0xFF15191E), surfaceContainerLow = Color(0xFF14181D),
-    surfaceContainer = Color(0xFF22282F), surfaceContainerHigh = Color(0xFF252C34),
-    surfaceContainerHighest = Color(0xFF2A3038), outline = Color(0xFF777E88), outlineVariant = Color(0xFF373F49),
-)
-private val light = lightColorScheme(
-    primary = Color(0xFF126F59), onPrimary = Color.White,
-    background = Color(0xFFF3F5F7), onBackground = Color(0xFF171717),
-    surface = Color.White, onSurface = Color(0xFF152730),
-    onSurfaceVariant = Color(0xFF4C626C), outlineVariant = Color(0xFFD7DCE2),
-)
 
 @Composable
 internal fun DeckScreen(connection: DeckConnection, updates: AppUpdates, installUpdate: () -> Unit,
@@ -237,7 +216,8 @@ internal fun DeckScreen(connection: DeckConnection, updates: AppUpdates, install
                         DeckIcon("Settings", MaterialTheme.colorScheme.primary)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().deckPanel(preferences.light),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (profile != null && selectedPage != null) {
                         if (folderId != null) {
                             val label = tr("nav.back")
@@ -263,7 +243,7 @@ internal fun DeckScreen(connection: DeckConnection, updates: AppUpdates, install
                     if (!compact) controls()
                 }
                 if (compact) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    Row(Modifier.fillMaxWidth().deckPanel(preferences.light), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.End) { controls() }
                 }
 
@@ -292,7 +272,8 @@ internal fun DeckScreen(connection: DeckConnection, updates: AppUpdates, install
                 } else {
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     key(pager) {
-                        HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth().onSizeChanged { size ->
+                        HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth()
+                            .deckPanel(preferences.light, inset = true).onSizeChanged { size ->
                             connection.previewSize((size.width / density.density).toInt(), (size.height / density.density).toInt(), portrait)
                         },
                             pageSpacing = 8.dp, key = { pageIds[it] }) { screen ->
@@ -381,13 +362,6 @@ internal fun DeckScreen(connection: DeckConnection, updates: AppUpdates, install
                 dismissButton = { TextButton(onClick = { dialog = "" }) { Text(tr("app.cancel")) } },
             )
         }
-    }
-}
-
-@Composable
-private fun DeckTheme(colors: androidx.compose.material3.ColorScheme, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors) {
-        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
     }
 }
 
@@ -536,9 +510,10 @@ private fun SquareGrid(page: DeckPage, deck: DeckState, settled: Boolean, positi
             val tile = slot.tile
             val size = Modifier.size(side)
             if (!tile.hasContent) {
-                val shape = RoundedCornerShape(7.dp)
-                Box(size.offset { target }.background(MaterialTheme.colorScheme.surfaceContainerLowest, shape)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape))
+                val colors = MaterialTheme.colorScheme
+                Box(size.offset { target }.deckKeySurface(preferences.light,
+                    if (preferences.light) colors.surfaceContainerLowest else colors.surfaceContainerLow,
+                    if (preferences.light) colors.outlineVariant else Color.White.copy(alpha = .06f)))
             } else key(slot.identity) {
                 val location = animateIntOffsetAsState(target,
                     if (preferences.reduceMotion) snap() else spring(dampingRatio = .8f, stiffness = 650f), label = "Move key")
@@ -595,7 +570,6 @@ private fun DeckTile(key: DeckKey, song: Song?, preferences: LocalPreferences, s
         "unavailable" -> tr("status.unavailable")
         else -> (state.trimEnd('%', ' ').trim().toIntOrNull() ?: level)?.let { tr("status.percent", it) }.orEmpty()
     }
-    val shape = RoundedCornerShape(7.dp)
     val interactive = enabled && !key.needsSetup && state != "unavailable"
     val behavior = if (position != null) Modifier
     else Modifier.pointerInput(key, interactive) {
@@ -607,7 +581,8 @@ private fun DeckTile(key: DeckKey, song: Song?, preferences: LocalPreferences, s
         }
     }.clickable(enabled = interactive, role = Role.Button, onClick = press)
     Box(
-        modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(shape).background(surface).border(if (active) 2.dp else 1.dp, outline, shape)
+        modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .deckKeySurface(preferences.light, surface, outline, active, pressed)
             .then(behavior).padding(if (song == null) 3.dp else 2.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -654,32 +629,4 @@ private fun DeckTile(key: DeckKey, song: Song?, preferences: LocalPreferences, s
                     lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-}
-
-internal fun parseAccent(value: String): Color = runCatching {
-    Color(android.graphics.Color.parseColor(value)).copy(alpha = 1f)
-}.getOrDefault(Color(0xFF78E0C1))
-
-private fun deckColors(preferences: LocalPreferences): androidx.compose.material3.ColorScheme {
-    val base = if (preferences.light) light else dark
-    val accent = readableAccent(parseAccent(preferences.accent), base.background, preferences.light)
-    val onAccent = if (accent.luminance() > .179f) Color.Black else Color.White
-    val subtle = lerp(base.surface, accent, if (preferences.light) .15f else .23f)
-    return base.copy(primary = accent, onPrimary = onAccent, secondary = accent, onSecondary = onAccent,
-        tertiary = accent, onTertiary = onAccent, primaryContainer = subtle, onPrimaryContainer = base.onSurface,
-        secondaryContainer = subtle, onSecondaryContainer = base.onSurface, surfaceTint = accent,
-        inversePrimary = readableAccent(parseAccent(preferences.accent), base.inverseSurface, !preferences.light))
-}
-
-private fun readableAccent(accent: Color, background: Color, darken: Boolean): Color {
-    var result = accent
-    val lightness = background.luminance()
-    val destination = if (darken) Color.Black else Color.White
-    repeat(25) {
-        val foreground = result.luminance()
-        val contrast = (maxOf(lightness, foreground) + .05f) / (minOf(lightness, foreground) + .05f)
-        if (contrast >= 4.5f) return result
-        result = lerp(result, destination, .15f)
-    }
-    return destination
 }

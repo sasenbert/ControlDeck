@@ -116,7 +116,7 @@ data class DeckState(
 )
 
 internal class UnsupportedDeckProtocol : IllegalArgumentException()
-internal const val DEFAULT_ACCENT = "#78E0C1"
+internal const val DEFAULT_ACCENT = "#D7DADF"
 enum class DeckRotation(val label: String, val orientation: Int) {
     AUTO("rotation.auto", android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR),
     PORTRAIT("rotation.portrait", android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT),
