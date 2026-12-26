@@ -1,17 +1,24 @@
 import { Button, ConfigProvider, Dropdown, Flex, Select, theme } from 'antd'
-import { memo, useState } from 'react'
+import { memo, useState, useSyncExternalStore } from 'react'
 import { beginDrag } from './drag'
 import { send, t, type Deck, type Song, type PhonePreview } from './bridge'
 import { Icon } from './Icon'
-import { amoledAlgorithm } from './theme'
+import { graphiteAlgorithm } from './theme'
 import { geometry, Monitor, sampleDisplay } from './PhonePreview'
 import './preview.css'
+
+const compact = matchMedia('(min-width: 741px) and (max-width: 940px), (max-width: 580px)')
+function subscribe(listener: () => void) {
+  compact.addEventListener('change', listener)
+  return () => compact.removeEventListener('change', listener)
+}
 
 export function Preview({deck, song, preview, connected}: {connected: boolean; preview: PhonePreview; deck: Deck; song: Song | null}) {
   const [device, chooseDevice] = useState('')
   const [sample, setSample] = useState(sampleDisplay)
   const phone = preview.phones.find(p => p.id === device) ?? preview.phones[0]
-  const display = phone?.display ?? sample
+  const narrow = useSyncExternalStore(subscribe, () => compact.matches)
+  const display = phone?.display ?? (narrow && !sample.portrait ? {...sample, width: 480, height: 260} : sample)
   const layout = geometry(display, deck.columns, deck.tilesPerScreen)
   const {columns} = layout
   const ratio = display.width / display.height
@@ -28,11 +35,11 @@ export function Preview({deck, song, preview, connected}: {connected: boolean; p
           width:sample.portrait?sampleDisplay.width:360, height:sample.portrait?sampleDisplay.height:660})} icon={<Icon name="ArrowClockwise"/>}/>
       </>}
     </Flex>
-    <ConfigProvider theme={{algorithm:display.light ? theme.defaultAlgorithm : amoledAlgorithm}}>
+    <ConfigProvider theme={{algorithm:display.light ? theme.defaultAlgorithm : graphiteAlgorithm}}>
       <div className="stage">
         <div className="phone-frame" style={{'--ratio':ratio,aspectRatio:ratio} as React.CSSProperties}>
-          <div className="phone-content" data-light={display.light}
-            style={{fontSize:(100/display.width)+'cqw','--meter':display.accent} as React.CSSProperties}>
+          <div className="phone-content" data-light={display.light} data-sample={!phone}
+            style={{fontSize:(100/display.width)+'cqw','--meter':phone ? display.accent : 'var(--ant-color-primary)'} as React.CSSProperties}>
             <Monitor layout={layout} display={display} hardware={preview.hardware}/>
             <div className="preview" style={layout.grid}>
               <Tiles deck={deck} columns={columns} connected={connected} song={song} artwork={display.artwork}/>
@@ -60,7 +67,7 @@ const Tiles = memo(function Tiles({deck, columns, connected, song, artwork}: {
       ]
     }}>
     <Button color={tile.selected ? 'primary' : 'default'} variant={tile.selected || tile.hasContent ? 'outlined' : 'dashed'}
-      data-slot={tile.index} aria-pressed={tile.selected} className="tile"
+      data-slot={tile.index} data-empty={!tile.hasContent} aria-pressed={tile.selected} className="tile"
       style={{backgroundColor: tile.background ?? undefined, color: tile.foreground ?? undefined, "--size":tile.iconSize / 100} as React.CSSProperties}
       aria-label={tile.name} title={tile.name + '\n' + t('editor.move')}
       onClick={() => send('select', undefined, tile.index)}

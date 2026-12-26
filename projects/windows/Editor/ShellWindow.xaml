@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:ControlDeck.Localization">
-  <Grid x:Name="Root" RequestedTheme="Dark" Background="Black" RowDefinitions="Auto,*">
+  <Grid x:Name="Root" RequestedTheme="Dark" Background="#242528" RowDefinitions="Auto,*">
     <Border x:Name="Header" Height="40" BorderBrush="#303030" BorderThickness="0,0,0,1">
       <StackPanel Orientation="Horizontal" Spacing="10" Margin="20,0,0,0" VerticalAlignment="Center">
         <BitmapIcon UriSource="ms-appx:///ControlDeck.ico" Foreground="{StaticResource DeckAccent}" Width="17" Height="17" />

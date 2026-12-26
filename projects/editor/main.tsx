@@ -7,8 +7,9 @@ import { send, t, useEditor } from './bridge'
 import { Workspace } from './Deck'
 import { Settings, Updates } from './Settings'
 import { Icon } from './Icon'
-import { amoledAlgorithm } from './theme'
+import { graphiteAlgorithm } from './theme'
 import './style.css'
+import './graphite.css'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 function subscribe(listener: () => void) {
@@ -22,10 +23,17 @@ function Editor() {
   const {light, accent, ink, reduceMotion} = status ?? {}
   const motion = !systemReduced && !reduceMotion
   const design = useMemo<ThemeConfig>(() => ({
-    algorithm: light ? theme.defaultAlgorithm : amoledAlgorithm,
-    token: accent ? {motion, colorPrimary: accent} : {motion},
-    components: accent ? {Button: {primaryColor: ink}} : undefined
-  }), [light, accent, ink, motion])
+    algorithm: light ? theme.defaultAlgorithm : graphiteAlgorithm,
+    token: {
+      motion,
+      ...(!light && {colorPrimary: defaultAccent, borderRadius: 8}),
+      ...(accent && {colorPrimary: accent})
+    },
+    components: {
+      Button: {primaryColor: accent ? ink : light ? '#fff' : '#202124'},
+      ...(!light && {Segmented: {trackBg: '#222326', itemSelectedBg: '#4b4d52'}})
+    }
+  }), [light, accent, ink, motion, defaultAccent])
   if (!status) return null
   const count = status.connectedCount
   const connection = !status.serverReady ? status.serverStatus
@@ -33,7 +41,7 @@ function Editor() {
     : count === 1 ? t('devices.oneConnected')
     : t('devices.manyConnected').replace('{0}', String(count))
   return <ConfigProvider theme={design}>
-    <App><Layout className="app"
+    <App><Layout className={light ? 'app' : 'app graphite'}
       data-reduced={!motion} data-scrollbars={status.alwaysShowScrollbars}
       style={{colorScheme: light ? 'light' : 'dark'}}>
       <nav className="topbar">
