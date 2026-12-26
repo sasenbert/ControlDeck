@@ -11,7 +11,7 @@ namespace ControlDeck.Updates;
 
 public sealed partial class ReleaseUpdates(Action<string> install) : ObservableObject
 {
-    private const string RepoUrl = "https://github.com/Tenkayro/ControlDeck";
+    private const string RepoUrl = "https://github.com/sasenbert/ControlDeck";
     private const string AssetName = "ControlDeck-Setup.exe";
     private const long MaxSize = 100 * 1024 * 1024;
     private static readonly HttpClient Http = CreateClient();
@@ -40,7 +40,7 @@ public sealed partial class ReleaseUpdates(Action<string> install) : ObservableO
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            using var response = await Http.GetAsync("https://api.github.com/repos/Tenkayro/ControlDeck/releases/latest", timeout.Token);
+            using var response = await Http.GetAsync("https://api.github.com/repos/sasenbert/ControlDeck/releases/latest", timeout.Token);
             var release = response.StatusCode == System.Net.HttpStatusCode.NotFound ? null :
                 await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Release>(cancellationToken: timeout.Token);
             var current = Assembly.GetExecutingAssembly().GetName().Version!;

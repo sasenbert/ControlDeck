@@ -70,7 +70,7 @@ internal static partial class DiscordActions
     private static async Task<ActionNotice> ReadInvite(string code, CancellationToken stopping)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"https://discord.com/api/v10/invites/{code}?with_counts=true");
-        request.Headers.UserAgent.ParseAdd("DiscordBot (https://github.com/Tenkayro/ControlDeck, 1.0)");
+        request.Headers.UserAgent.ParseAdd("DiscordBot (https://github.com/sasenbert/ControlDeck, 1.0)");
         using var response = await Http.SendAsync(request, stopping);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound) throw new LocalizedError("discord.inviteExpired");
         response.EnsureSuccessStatusCode();

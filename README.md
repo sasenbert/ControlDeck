@@ -2,8 +2,8 @@
 
 ControlDeck turns your Android phone into a customizable control panel for your Windows PC. Build button pages for the actions you use most, then tap to switch OBS scenes, control Discord, adjust audio, manage media, launch apps, or run shortcuts.
 
-- [Download for Windows](https://github.com/Tenkayro/ControlDeck/releases/latest/download/ControlDeck-Setup.exe)
-- [Download for Android](https://github.com/Tenkayro/ControlDeck/releases/latest/download/ControlDeck.apk)
+- [Download for Windows](https://github.com/sasenbert/ControlDeck/releases/latest/download/ControlDeck-Setup.exe)
+- [Download for Android](https://github.com/sasenbert/ControlDeck/releases/latest/download/ControlDeck.apk)
 
 ## Features
 

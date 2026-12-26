@@ -8,7 +8,7 @@ const root = join(import.meta.dir, "..");
 const android = join(root, "projects", "android");
 const windows = join(root, "projects", "windows");
 const dist = join(root, "dist");
-const repository = "Tenkayro/ControlDeck";
+const repository = "sasenbert/ControlDeck";
 const versionPattern = /^v?(0|[1-9]\d*)\.0\.0$/;
 
 const releasing = process.argv[2] === "release";
@@ -75,7 +75,7 @@ async function release() {
   const branch = await run(["git", "branch", "--show-current"]);
   if (branch !== "main") throw new Error("Aktuell auf " + (branch || "abgelöstem HEAD") + ". Bitte zuerst zu main wechseln.");
   const origin = await run(["git", "remote", "get-url", "origin"]);
-  if (!/^(https:\/\/github\.com\/|git@github\.com:)Tenkayro\/ControlDeck(?:\.git)?$/i.test(origin))
+  if (!/^(https:\/\/github\.com\/|git@github\.com:)sasenbert\/ControlDeck(?:\.git)?$/i.test(origin))
     throw new Error("Das Git-Remote origin muss auf " + repository + " zeigen.");
   const conflicts = await run(["git", "diff", "--name-only", "--diff-filter=U"]);
   if (conflicts) throw new Error("Zuerst Git-Konflikte lösen:\n" + conflicts);

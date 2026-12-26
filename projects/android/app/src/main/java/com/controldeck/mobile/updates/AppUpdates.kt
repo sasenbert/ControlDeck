@@ -59,7 +59,7 @@ internal class AppUpdates(private val app: Application) : AndroidViewModel(app) 
     }
 
     private fun latest(): Asset? {
-        val request = Request.Builder().url("https://api.github.com/repos/Tenkayro/ControlDeck/releases/latest")
+        val request = Request.Builder().url("https://api.github.com/repos/sasenbert/ControlDeck/releases/latest")
             .header("User-Agent", "ControlDeck").build()
         return http.newCall(request).execute().use { response ->
             if (response.code == 404) return null
@@ -76,7 +76,7 @@ internal class AppUpdates(private val app: Application) : AndroidViewModel(app) 
                 val url = item.getString("browser_download_url")
                 val size = item.getLong("size")
                 val digest = item.optString("digest")
-                check(url == "https://github.com/Tenkayro/ControlDeck/releases/download/$tag/ControlDeck.apk")
+                check(url == "https://github.com/sasenbert/ControlDeck/releases/download/$tag/ControlDeck.apk")
                 check(size in 1..100L * 1024 * 1024 && Regex("sha256:[0-9a-fA-F]{64}").matches(digest))
                 return Asset(tag.removePrefix("v"), url, size, digest.substring(7))
             }
