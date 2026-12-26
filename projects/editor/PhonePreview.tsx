@@ -1,12 +1,13 @@
 import { t, type Display, type PhonePreview } from './bridge'
 
 export const sampleDisplay: Display = {
-  width: 720, height: 370, portrait: false, position: 'AUTO', bars: true, artwork: true,
-  light: false, accent: '#78E0C1', metrics: ['CPU','GPU','RAM','TEMPERATURE','MEMORY']
+  width: 720, height: 370, portrait: false, position: 'BOTTOM', bars: true, artwork: true,
+  light: false, accent: '#78E0C1', metrics: ['CPU','GPU','RAM','TEMPERATURE','MEMORY','DOWNLOAD','UPLOAD','UPTIME']
 }
 
 export function geometry(display: Display, cols: number, capacity: number) {
-  const {width, height, metrics, portrait} = display
+  const {width, height, portrait} = display
+  const metrics = display.position === 'OFF' ? [] : display.metrics
   const lines = Math.ceil(capacity / cols)
   const columns = portrait ? lines : cols
   const rows = portrait ? cols : lines
@@ -63,7 +64,7 @@ function reading(metric: string, hw: PhonePreview['hardware']): [string,string,n
 export function Monitor({display, layout, hardware}: {
   display: Display; layout: ReturnType<typeof geometry>; hardware: PhonePreview['hardware']
 }) {
-  if (!display.metrics.length) return null
+  if (!display.metrics.length || display.position === 'OFF') return null
   return <div className={'phone-meter'+(layout.side?' vertical':'')} style={layout.monitor}>
     {display.metrics.map((metric,i) => {
       const [label,value,percent] = reading(metric,hardware)

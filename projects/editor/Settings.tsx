@@ -1,168 +1,166 @@
 import { useState } from 'react'
+import { Button, ColorPicker, Flex, Input, Progress, Segmented, Switch, Tabs, Typography } from 'antd'
 import { send, t, type Preferences, type Status } from './bridge'
 import { Icon } from './Icon'
+import './settings.css'
+
+const { Text, Title } = Typography
+const mb = (bytes: number) => (bytes / 1e6).toLocaleString(undefined, {maximumFractionDigits: 2})
 
 export function Updates({status}: {status: Status}) {
   const transfer = status.download
-  const mb = (bytes: number) => (bytes / 1e6).toLocaleString(undefined, {maximumFractionDigits: 2})
-  return <div className="row">
-    <span role="status">{status.status}
+  const percent = transfer && transfer.total > 0 ? Math.floor(100 * transfer.bytes / transfer.total) : 0
+  return <Flex align="center" gap={12} wrap className="update-status">
+    <Flex align="center" gap={10} role="status" wrap>
+      <Text>{status.status}</Text>
       {transfer && <>
-        <progress value={transfer.bytes} max={transfer.total}/>
-        {t('update.transfer').replace('{0}', String(Math.floor(100 * transfer.bytes / transfer.total)))
-          .replace('{1}',mb(transfer.bytes)).replace('{2}',mb(transfer.total)).replace('{3}',mb(transfer.bytesPerSecond))}
+        <Progress percent={percent} size="small" showInfo={false} style={{width: 108}}/>
+        <Text type="secondary">{t('update.transfer').replace('{0}', String(percent))
+          .replace('{1}',mb(transfer.bytes)).replace('{2}',mb(transfer.total)).replace('{3}',mb(transfer.bytesPerSecond))}</Text>
       </>}
-    </span>
-    {status.hasUpdate && <button className="primary" disabled={status.isBusy}
-      onClick={() => send('install')}>{t('update.install')}</button>}
-  </div>
+    </Flex>
+    {status.hasUpdate && <Button type="primary" disabled={status.isBusy} icon={<Icon name="Download"/>}
+      onClick={() => send('install')}>{t('update.install')}</Button>}
+  </Flex>
 }
 
-const groups = [
-  ['settings.general', 'Settings'], ['app.appearance', 'Palette'],
-  ['settings.integrations', 'SpeakerSettings'], ['update.title', 'Download']
-] as const
-
-function Toggle({label, hint, value, change}: {
-  label: string; hint?: string; value: boolean; change: (value: boolean) => void
-}) {
-  return <label className="option">
-    <span>{t(label)}{hint && <small>{t(hint)}</small>}</span>
-    <input role="switch" type="checkbox" checked={value} onChange={event => change(event.target.checked)}/>
-  </label>
-}
-
-type Setting = 'light' | 'reduceMotion' | 'alwaysShowScrollbars' | 'checkUpdates' | 'autostart' |
-  'automaticObs' | 'accentHex' | 'port' | 'password' | 'clearPassword'
+type ToggleField = 'reduceMotion' | 'alwaysShowScrollbars' | 'checkUpdates' | 'autostart' | 'automaticObs'
+type Setting = ToggleField | 'light' | 'accentHex' | 'port' | 'password' | 'clearPassword'
 
 function change(field: Setting, value: string | boolean) {
   send('setting', {field, value})
 }
 
-function SettingInput({field, value, label, placeholder}: {
-  field: 'accentHex' | 'port' | 'password'; value: string; label: string; placeholder?: string
+function Toggle({field, prefs, label, hint}: {
+  field: ToggleField; prefs: Preferences; label: string; hint?: string
+}) {
+  return <Flex align="center" justify="space-between" gap={18} className="setting-row">
+    <label htmlFor={field}>
+      <Text>{t(label)}</Text>
+      {hint && <Text type="secondary">{t(hint)}</Text>}
+    </label>
+    <Switch id={field} checked={prefs[field]} onChange={value => change(field, value)}/>
+  </Flex>
+}
+
+function ObsInput({field, value, label, placeholder}: {
+  field: 'port' | 'password'; value: string; label: string; placeholder?: string
 }) {
   const [input, edit] = useState<string | null>(null)
   const secret = field === 'password'
-  const invalid = input !== null && (field === 'accentHex' ? !/^#[0-9a-f]{6}$/i.test(input)
-    : field === 'port' && (!/^\d+$/.test(input) || Number(input) < 1 || Number(input) > 65535))
-  return <label className="setting-input">
-    {field !== 'accentHex' && t(label)}
-    <input type={secret ? 'password' : 'text'} autoComplete="off" aria-label={t(label)}
-      inputMode={field === 'port' ? 'numeric' : 'text'} aria-invalid={invalid} value={input ?? value}
-      maxLength={secret ? 256 : field === 'port' ? 5 : 7} size={field === 'accentHex' ? 9 : 20}
-      placeholder={placeholder} onChange={event => edit(event.target.value)}
+  const invalid = !secret && input !== null && (!/^\d+$/.test(input) || Number(input) < 1 || Number(input) > 65535)
+  return <Flex vertical gap={6}>
+    <label htmlFor={field}>{t(label)}</label>
+    <Input id={field} type={secret ? 'password' : 'text'} autoComplete={secret ? 'new-password' : 'off'}
+      inputMode={secret ? 'text' : 'numeric'} aria-invalid={invalid} value={input ?? value}
+      maxLength={secret ? 256 : 5} placeholder={placeholder} status={invalid ? 'error' : undefined}
+      onChange={event => edit(event.target.value)}
       onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return
         if (event.key === 'Escape') edit(null)
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur()
+        if (event.key === 'Enter') event.currentTarget.blur()
       }}
       onBlur={() => {
         if (invalid) return
-        if (input !== null && input !== value && input.length) change(field, input)
+        if (input && input !== value) change(field, input)
         edit(null)
       }}/>
-    {invalid && <small>{t(field === 'port' ? 'error.obsPort' : 'app.accentInvalid')}</small>}
-  </label>
+    {invalid && <Text type="danger" role="alert">{t('error.obsPort')}</Text>}
+    {secret && <Text type="secondary">{t('settings.passwordHint')}</Text>}
+  </Flex>
+}
+
+function Appearance({prefs, defaultAccent}: {prefs: Preferences; defaultAccent: string}) {
+  const presets = [defaultAccent, '#77AEFF', '#A78BFA', '#F494BD', '#FF956C', '#E7C458']
+  return <>
+    <Flex className="setting-row" align="center" justify="space-between" gap={16}>
+      <Text>{t('settings.theme')}</Text>
+      <Segmented aria-label={t('settings.theme')} value={prefs.light ? 'light' : 'dark'}
+        onChange={value => change('light', value === 'light')} options={[
+          {label:t('app.dark'), value:'dark', icon:<Icon name="Moon"/>},
+          {label:t('app.light'), value:'light', icon:<Icon name="WeatherSunny"/>}
+        ]}/>
+    </Flex>
+    <Flex className="setting-row" align="center" justify="space-between" gap={16} wrap>
+      <Text>{t('app.accent')}</Text>
+      <Flex gap={8} align="center" wrap>
+        <ColorPicker value={prefs.accentHex} disabledAlpha disabledFormat format="hex" showText
+          aria-label={t('app.accentHex')} presets={[{label:t('app.accent'), colors:presets}]}
+          onChangeComplete={color => change('accentHex', color.toHexString())}/>
+        <Button type="text" title={t('app.accentReset')} aria-label={t('app.accentReset')}
+          icon={<Icon name="ArrowClockwise"/>} onClick={() => change('accentHex', defaultAccent)}/>
+      </Flex>
+    </Flex>
+    <Toggle field="reduceMotion" prefs={prefs} label="settings.motion" hint="settings.motionHint"/>
+    <Toggle field="alwaysShowScrollbars" prefs={prefs} label="settings.scrollbars" hint="settings.scrollHint"/>
+  </>
+}
+
+function Integrations({prefs, status}: {prefs: Preferences; status: Status}) {
+  const discord = status.discord
+  return <>
+    <section className="setting-row">
+      <Flex gap={9} align="center"><Icon name="Discord"/><Text strong>{t('categories.discord')}</Text></Flex>
+      <Flex align="center" gap={16} justify="space-between" wrap>
+        <Text type="secondary" role="status">{status.discordBusy ? t('discord.wait') : discord.account
+          ? t('discord.connected').replace('{0}', discord.account) : discord.message ?? t('discord.details')}</Text>
+        <Flex gap={8}>
+          {status.discordBusy ? <Button onClick={() => send('discordCancel')}>{t('app.cancel')}</Button> : <>
+            {!discord.account && <Button type="primary" onClick={() => send('discordConnect')}>{t('discord.connect')}</Button>}
+            {discord.linked && <Button onClick={() => send('discordDisconnect')}>{t('discord.disconnect')}</Button>}
+          </>}
+        </Flex>
+      </Flex>
+    </section>
+    <section className="setting-row">
+      <Flex gap={9} align="center"><Icon name="ObsStudio"/><Text strong>{t('categories.obs')}</Text></Flex>
+      <Toggle field="automaticObs" prefs={prefs} label="obs.automatic"/>
+      {prefs.automaticObs ? <Flex gap={16} align="center" justify="space-between">
+        <Text type="secondary" role="status">{prefs.obsMessage}</Text>
+        <Button onClick={() => send('setup')}>{t('obs.setup')}</Button>
+      </Flex> : <>
+        <div className="obs-fields">
+          <ObsInput field="port" value={prefs.port} label="settings.obsPort"/>
+          <ObsInput field="password" value="" label="settings.obsPassword"
+            placeholder={prefs.hasPassword ? t('settings.keepPassword') : ''}/>
+        </div>
+        {prefs.hasPassword && <Button danger type="text" icon={<Icon name="Trash2"/>}
+          onClick={() => change('clearPassword',true)}>{t('settings.clearPassword')}</Button>}
+      </>}
+    </section>
+    <section className="setting-row">
+      <Flex gap={9} align="center"><Icon name="Spotify"/><Text strong>{t('categories.spotify')}</Text></Flex>
+      <Text type="secondary">{t('settings.spotify')}</Text>
+    </section>
+  </>
 }
 
 export function Settings({prefs, status, defaultAccent}: {
   prefs: Preferences; status: Status; defaultAccent: string
 }) {
-  const [group, select] = useState(0)
-  const accent = prefs.accentHex
-  const discord = status.discord
-  return <main className="preferences">
-    <div className="pref-layout">
-      <div className="pref-menu scroll">
-        <h1>{t('app.settings')}</h1>
-        {groups.map(([label, icon], index) =>
-          <button key={label} aria-current={index === group} onClick={() => select(index)}>
-            <Icon name={icon}/>{t(label)}
-          </button>)}
-      </div>
-      <div className="scroll pref-body" key={group}>
-        <div className="pref-heading"><h2>{t(groups[group][0])}</h2>
-          <small><Icon name="Checkmark"/>{t('settings.auto')}</small></div>
-        {group === 0 && <>
-          <section>
-            <h3><Icon name="Power"/>{t('settings.startup')}</h3>
-            <Toggle label="settings.autostart" value={prefs.autostart} change={autostart => change('autostart', autostart)}/>
-            <Toggle label="settings.checkUpdates" hint="settings.checkHint" value={prefs.checkUpdates}
-              change={checkUpdates => change('checkUpdates', checkUpdates)}/>
-          </section>
-          <section>
-            <h3><Icon name="Monitor"/>{t('nav.deck')}</h3>
-            <Toggle label="settings.motion" hint="settings.motionHint" value={prefs.reduceMotion}
-              change={reduceMotion => change('reduceMotion', reduceMotion)}/>
-            <Toggle label="settings.scrollbars" hint="settings.scrollHint" value={prefs.alwaysShowScrollbars}
-              change={alwaysShowScrollbars => change('alwaysShowScrollbars', alwaysShowScrollbars)}/>
-          </section>
-        </>}
-        {group === 1 && <>
-          <section>
-            <h3>{t('settings.theme')}</h3>
-            <div className="theme-choices">
-              {[false,true].map(light => <button key={String(light)} aria-pressed={prefs.light === light}
-                onClick={() => change('light', light)}>
-                <span className={light ? 'sample day' : 'sample'} style={{color:accent}}>
-                  <Icon name="Grid"/><i/><i/><i/>
-                </span>
-                {t(light ? 'app.light' : 'app.dark')}
-                {prefs.light === light && <Icon name="Checkmark"/>}
-              </button>)}
-            </div>
-          </section>
-          <section>
-            <h3>{t('app.accent')}</h3>
-            <div className="row swatches">
-              {[defaultAccent,'#77AEFF','#A78BFA','#F494BD','#FF956C','#E7C458'].map(color =>
-                <button key={color} style={{backgroundColor:color}} title={color} aria-label={color}
-                  aria-pressed={color.toLowerCase() === accent.toLowerCase()} onClick={() => change('accentHex', color)}/>)}
-            </div>
-            <div className="row">
-              <input aria-label={t('app.accent')} type="color" value={accent} onChange={e => change('accentHex', e.target.value)}/>
-              <SettingInput key={accent} field="accentHex" value={accent} label="app.accentHex"/>
-              <button onClick={() => change('accentHex', defaultAccent)}><Icon name="ArrowClockwise"/>{t('app.accentReset')}</button>
-            </div>
-          </section>
-        </>}
-        {group === 2 && <>
-          <section>
-            <h3><Icon name="Discord"/>{t('categories.discord')}</h3>
-            <p role="status">{status.discordBusy ? t('discord.wait') : discord.account
-              ? t('discord.connected').replace('{0}', discord.account) : discord.message ?? t('discord.details')}</p>
-            <div className="row">
-              {status.discordBusy ? <button onClick={() => send('discordCancel')}>{t('app.cancel')}</button> : <>
-                {!discord.account && <button onClick={() => send('discordConnect')}>{t('discord.connect')}</button>}
-                {discord.linked && <button onClick={() => send('discordDisconnect')}>{t('discord.disconnect')}</button>}
-              </>}
-            </div>
-          </section>
-          <section>
-            <h3><Icon name="ObsStudio"/>{t('categories.obs')}</h3>
-            <Toggle label="obs.automatic" value={prefs.automaticObs}
-              change={automaticObs => change('automaticObs', automaticObs)}/>
-            {prefs.automaticObs ? <>
-              <p role="status">{prefs.obsMessage}</p>
-              <button onClick={() => send('setup')}>{t('obs.setup')}</button>
-            </> : <>
-              <SettingInput field="port" value={prefs.port} label="settings.obsPort"/>
-              <SettingInput field="password" value="" label="settings.obsPassword"
-                placeholder={prefs.hasPassword ? t('settings.keepPassword') : ''}/>
-              <p>{t('settings.passwordHint')}</p>
-              {prefs.hasPassword && <button onClick={() => change('clearPassword',true)}>
-                <Icon name="Trash2"/>{t('settings.clearPassword')}</button>}
-            </>}
-          </section>
-          <section><h3><Icon name="Spotify"/>{t('categories.spotify')}</h3><p>{t('settings.spotify')}</p></section>
-        </>}
-        {group === 3 && <section>
-          <h3><Icon name="Download"/>{t('settings.version')} · {prefs.version}</h3>
+  return <main className="scroll management">
+    <div className="management-content">
+      <Flex justify="space-between" align="center" gap={16}>
+        <Title level={4}>{t('app.settings')}</Title>
+        <Flex align="center" gap={6} ><Icon name="Checkmark"/><Text type="secondary">{t('settings.auto')}</Text></Flex>
+      </Flex>
+      <Tabs destroyOnHidden items={[
+        {key:'general', label:t('settings.general'), icon:<Icon name="Settings"/>, children:<>
+          <Toggle field="autostart" prefs={prefs} label="settings.autostart"/>
+          <Toggle field="checkUpdates" prefs={prefs} label="settings.checkUpdates" hint="settings.checkHint"/>
+        </>},
+        {key:'appearance', label:t('app.appearance'), icon:<Icon name="Palette"/>,
+          children:<Appearance prefs={prefs} defaultAccent={defaultAccent}/>},
+        {key:'integrations', label:t('settings.integrations'), icon:<Icon name="SpeakerSettings"/>,
+          children:<Integrations prefs={prefs} status={status}/>},
+        {key:'updates', label:t('update.title'), icon:<Icon name="Download"/>, children:<>
+          <Flex className="setting-row" justify="space-between" align="center">
+            <Text>{t('settings.version')} · {prefs.version}</Text>
+            <Button disabled={status.isBusy} onClick={() => send('check')}>{t('update.check')}</Button>
+          </Flex>
           <Updates status={status}/>
-          <button disabled={status.isBusy} onClick={() => send('check')}>{t('update.check')}</button>
-        </section>}
-      </div>
+        </>}
+      ]}/>
     </div>
-
   </main>
 }

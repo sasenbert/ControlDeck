@@ -19,7 +19,7 @@ enum class Metric(val label: String) {
     MEMORY("monitor.memory"), DOWNLOAD("monitor.download"), UPLOAD("monitor.upload"), UPTIME("monitor.uptime");
 
     companion object {
-        val defaults = setOf(CPU, GPU, RAM, TEMPERATURE, MEMORY)
+        val defaults = entries.toSet()
     }
 }
 

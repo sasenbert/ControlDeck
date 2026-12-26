@@ -1,9 +1,31 @@
 import { useEffect } from 'react'
+import { Badge, Button, Flex, Select, Typography } from 'antd'
 import { send, t, type Pair } from './bridge'
 import { Icon } from './Icon'
+import './settings.css'
 
+const { Text, Title } = Typography
 const stamp = new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'})
 const clock = new Intl.DateTimeFormat(undefined, {timeStyle:'medium'})
+
+function Pairing({pair}: {pair: Pair}) {
+  return <section className="pairing">
+    {pair.qr && <img alt={t('devices.showQr')} src={'data:image/png;base64,' + pair.qr}/>}
+    <Flex vertical gap={12}>
+      <Title level={5}>{t('devices.pairAndroid')}</Title>
+      <Text type="secondary">{t('devices.instructions')}</Text>
+      {pair.addresses.length > 1 && <Flex vertical gap={4}>
+        <label htmlFor="network">{t('devices.networkAddress')}</label>
+        <Select id="network" value={pair.address} onChange={address => send('address', address)}
+          options={pair.addresses.map(address => ({value:address, label:address}))}/>
+      </Flex>}
+      <Flex gap={16} align="center" wrap>
+        <Button onClick={() => send('copy')} icon={<Icon name="Link"/>}>{t('devices.copy')}</Button>
+        <Flex gap={6} align="center"><Icon name="Clock"/>{pair.expiry}</Flex>
+      </Flex>
+    </Flex>
+  </section>
+}
 
 export function Devices({pair}: {pair: Pair}) {
   useEffect(() => {
@@ -11,50 +33,34 @@ export function Devices({pair}: {pair: Pair}) {
     return () => clearInterval(timer)
   }, [])
   const online = pair.devices.filter(device => device.connected).length
-  return <main className="scroll">
-    <div className="page devices">
-      <div className="row">
-        <h1>{t('devices.title')}</h1>
+  return <main className="scroll management">
+    <div className="management-content">
+      <Flex justify="space-between" align="center">
+        <Title level={4}>{t('devices.title')}</Title>
         {pair.hasLink
-          ? <button onClick={() => send('stopOffer')}>{t('devices.stop')}</button>
-          : <button className="primary" onClick={() => send('offer')}><Icon name="QrCode"/>{t('devices.add')}</button>}
-      </div>
-      {!pair.hasLink && <p>{t(pair.devices.length ? 'devices.knownHint' : 'devices.closed')}</p>}
-      {pair.hasLink && <section className="pair">
-        {pair.qr && <img alt={t('devices.showQr')} src={'data:image/png;base64,' + pair.qr}/>}
-        <div>
-          <h2>{t('devices.pairAndroid')}</h2>
-          <p>{t('devices.instructions')}</p>
-          {pair.addresses.length > 1 && <label>{t('devices.networkAddress')}
-            <select value={pair.address ?? ''} onChange={e => send('address', e.target.value)}>
-              {pair.addresses.map(address => <option key={address}>{address}</option>)}
-            </select>
-          </label>}
-          <div className="row">
-            <Icon name="Clock"/>{pair.expiry}
-            <button onClick={() => send('copy')}><Icon name="Link"/>{t('devices.copy')}</button>
-          </div>
-        </div>
-      </section>}
-      <p role="status">{pair.message}</p>
+          ? <Button onClick={() => send('stopOffer')}>{t('devices.stop')}</Button>
+          : <Button type="primary" icon={<Icon name="QrCode"/>} onClick={() => send('offer')}>{t('devices.add')}</Button>}
+      </Flex>
+      {pair.hasLink ? <Pairing pair={pair}/> :
+        <Text type="secondary">{t(pair.devices.length ? 'devices.knownHint' : 'devices.closed')}</Text>}
+      {pair.message && <Text role="status">{pair.message}</Text>}
       <section>
-        <div className="row">
-          <h2>{t('devices.list')} ({pair.devices.length})</h2>
-          {t('devices.count').replace('{0}', String(online))}
-        </div>
-        {!pair.devices.length && <p>{t('devices.empty')}</p>}
-        {pair.devices.map(device => <div className="row device" key={device.id}>
-          <div>
-            <strong>{device.name}</strong>
-            <p>{device.connected ? t('devices.since').replace('{0}',stamp.format(device.connected))
-              : t('devices.added').replace('{0}',stamp.format(device.added))}</p>
-            {device.lastPress && <p>{t('devices.lastPress').replace('{0}',clock.format(device.lastPress))}</p>}
-          </div>
-          <div className={device.connected ? 'connection active' : 'connection'}>
-            {t(device.connected ? 'devices.online' : 'devices.offline')}
-          </div>
-          <button onClick={() => send('revoke', device.id)}>{t('devices.revoke')}</button>
-        </div>)}
+        <Flex className="device-heading" justify="space-between" align="center">
+          <Title level={5}>{t('devices.list')} ({pair.devices.length})</Title>
+          <Text type="secondary">{t('devices.count').replace('{0}', String(online))}</Text>
+        </Flex>
+        {!pair.devices.length && <Text type="secondary">{t('devices.empty')}</Text>}
+        {pair.devices.map(device => <Flex className="setting-row" align="center" gap={16} key={device.id}>
+          <Icon name="Smartphone"/>
+          <Flex vertical flex={1} className="device-info">
+            <Text strong>{device.name}</Text>
+            <Text type="secondary">{device.connected ? t('devices.since').replace('{0}',stamp.format(device.connected))
+              : t('devices.added').replace('{0}',stamp.format(device.added))}</Text>
+            {device.lastPress != null && <Text type="secondary">{t('devices.lastPress').replace('{0}',clock.format(device.lastPress))}</Text>}
+          </Flex>
+          <Badge status={device.connected ? 'success' : 'default'} text={t(device.connected ? 'devices.online' : 'devices.offline')}/>
+          <Button danger type="text" onClick={() => send('revoke', device.id)}>{t('devices.revoke')}</Button>
+        </Flex>)}
       </section>
     </div>
   </main>

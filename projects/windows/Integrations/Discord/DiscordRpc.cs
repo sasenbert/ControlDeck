@@ -15,7 +15,6 @@ internal sealed class DiscordRpc(string directory) : IDisposable
     private volatile string? account;
     private volatile string? problem;
     private volatile Dictionary<string, string> states = new();
-    private volatile bool reconnectRequired;
 
     internal event Action? Changed;
     private static readonly Dictionary<string, string> Offline = new()
@@ -31,11 +30,16 @@ internal sealed class DiscordRpc(string directory) : IDisposable
     {
         while (!stopping.IsCancellationRequested)
         {
-            if (!reconnectRequired && oauth.Linked && await gate.WaitAsync(0, stopping))
+            if ((oauth.Linked || pipe != null) && await gate.WaitAsync(0, stopping))
             {
                 try
                 {
-                    if (!oauth.Linked || reconnectRequired) continue;
+                    if (!oauth.Linked)
+                    {
+                        Reset();
+                        Changed?.Invoke();
+                        continue;
+                    }
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stopping);
                     timeout.CancelAfter(TimeSpan.FromSeconds(15));
                     if (pipe == null || oauth.Expiring) await Connect(false, timeout.Token);
@@ -56,11 +60,11 @@ internal sealed class DiscordRpc(string directory) : IDisposable
         try
         {
             Reset();
-            reconnectRequired = false;
             problem = null;
             if (connect) await Connect(true, timeout.Token);
             else oauth.Forget();
         }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { Reset(); }
         catch (Exception error) { Failed(error); }
         finally { gate.Release(); Changed?.Invoke(); }
     }
@@ -68,14 +72,17 @@ internal sealed class DiscordRpc(string directory) : IDisposable
     private async Task Connect(bool interactive, CancellationToken cancel)
     {
         Reset();
-        pipe = await DiscordPipe.Connect(cancel);
-        var access = interactive ? await oauth.Authorize(pipe, cancel) : await oauth.Restore(cancel);
-        var auth = await pipe.Call("AUTHENTICATE", new { access_token = access }, cancel);
-        var scopes = auth.GetProperty("scopes").EnumerateArray().Select(s => s.GetString()).ToHashSet();
-        if (!DiscordOAuth.Scopes.All(scopes.Contains)) throw new LocalizedError("discord.permissions");
-        if (auth.GetProperty("application").GetProperty("id").GetString() != DiscordOAuth.ClientId)
-            throw new LocalizedError("discord.reconnect");
-        account = auth.GetProperty("user").GetProperty("username").GetString();
+        try
+        {
+            var cached = interactive ? null : oauth.Load();
+            pipe = await DiscordPipe.Connect(cancel);
+            account = await oauth.Authenticate(pipe, cached, cancel);
+        }
+        catch (LocalizedError ex) when (!interactive && ex.Key is "discord.reconnect" or "discord.permissions")
+        {
+            oauth.Forget();
+            throw;
+        }
         problem = null;
         Changed?.Invoke();
     }
@@ -135,8 +142,8 @@ internal sealed class DiscordRpc(string directory) : IDisposable
         if (!await gate.WaitAsync(400, timeout.Token)) throw new LocalizedError("error.busy");
         try
         {
-            if (pipe == null || account == null) throw new LocalizedError(reconnectRequired ? "discord.reconnect" :
-                oauth.Linked ? "discord.offline" : "discord.connectFirst");
+            if (pipe == null || account == null)
+                throw new LocalizedError(oauth.Linked ? "discord.offline" : "discord.connectFirst");
             return await work(pipe, timeout.Token);
         }
         catch (LocalizedError ex) when (ex.Key != "discord.reconnect") { throw; }
@@ -161,7 +168,6 @@ internal sealed class DiscordRpc(string directory) : IDisposable
     private void Failed(Exception error)
     {
         Reset();
-        reconnectRequired = error is LocalizedError { Key: "discord.reconnect" or "discord.denied" or "discord.permissions" };
         problem = error is LocalizedError localized ? localized.Message :
             Strings.Get(error is OperationCanceledException ? "discord.timeout" : "discord.failed");
         Changed?.Invoke();

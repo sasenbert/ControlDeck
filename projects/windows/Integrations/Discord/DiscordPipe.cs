@@ -13,6 +13,7 @@ internal sealed class DiscordPipe(NamedPipeClientStream stream) : IDisposable
 {
     internal static async Task<DiscordPipe> Connect(CancellationToken cancel)
     {
+        var failure = "discord.offline";
         for (var i = 0; i < 10; i++)
         {
             var pipe = new NamedPipeClientStream(".", $"discord-ipc-{i}", PipeDirection.InOut,
@@ -23,16 +24,29 @@ internal sealed class DiscordPipe(NamedPipeClientStream stream) : IDisposable
                 if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var pid) ||
                     !DiscordActions.ProcessIds().Contains(pid) || !DiscordPublisher.Trusted(pid))
                     throw new LocalizedError("discord.untrusted");
+                using var handshake = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+                handshake.CancelAfter(TimeSpan.FromSeconds(2));
                 var session = new DiscordPipe(pipe);
-                await session.Write(0, JsonSerializer.SerializeToUtf8Bytes(new { v = 1, client_id = DiscordOAuth.ClientId }), cancel);
-                var ready = await session.Read(cancel);
-                if (ready.GetProperty("evt").GetString() != "READY") throw new LocalizedError("discord.denied");
+                await session.Write(0, JsonSerializer.SerializeToUtf8Bytes(new { v = 1, client_id = DiscordOAuth.ClientId }), handshake.Token);
+                var ready = await session.Read(handshake.Token);
+                if (!ready.TryGetProperty("evt", out var evt) || evt.GetString() != "READY")
+                    throw new LocalizedError("discord.denied");
                 return session;
             }
-            catch (TimeoutException) { pipe.Dispose(); }
+            // A restarting client can still own a stale slot while the new client is ready on another.
+            catch (TimeoutException) { }
+            catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { failure = "discord.timeout"; }
+            catch (LocalizedError ex) { failure = ex.Key; }
+            catch (UnauthorizedAccessException) { failure = "discord.untrusted"; }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or
+                ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                failure = "discord.failed";
+            }
             catch { pipe.Dispose(); throw; }
+            pipe.Dispose();
         }
-        throw new LocalizedError("discord.offline");
+        throw new LocalizedError(failure);
     }
 
     internal async Task<JsonElement> Call(string cmd, object args, CancellationToken cancel)

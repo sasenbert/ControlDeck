@@ -131,7 +131,7 @@ enum class MonitorPosition(val label: String) {
 
 data class LocalPreferences(val light: Boolean = false, val haptics: Boolean = true, val keepAwake: Boolean = false,
     val accent: String = DEFAULT_ACCENT, val rotation: DeckRotation = DeckRotation.AUTO,
-    val monitorPosition: MonitorPosition = MonitorPosition.AUTO,
+    val monitorPosition: MonitorPosition = MonitorPosition.BOTTOM,
     val metrics: Set<Metric> = Metric.defaults, val meterBars: Boolean = true,
     val showMonitor: Boolean = true, val showArtwork: Boolean = true,
     val reduceMotion: Boolean = false, val checkUpdates: Boolean = true)

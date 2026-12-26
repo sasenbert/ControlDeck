@@ -1,43 +1,61 @@
 import './scrollbars'
-import { Devices } from './Devices'
+import { useMemo, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Alert, App, Badge, Button, ConfigProvider, Layout, Flex, Typography, Segmented, theme, type ThemeConfig } from 'antd'
+import { Devices } from './Devices'
 import { send, t, useEditor } from './bridge'
 import { Workspace } from './Deck'
 import { Settings, Updates } from './Settings'
 import { Icon } from './Icon'
-import '@fontsource-variable/geist'
 import './style.css'
 
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+function subscribe(listener: () => void) {
+  reduced.addEventListener('change', listener)
+  return () => reduced.removeEventListener('change', listener)
+}
 
-function App() {
+function Editor() {
   const {song, preview, status, deck, prefs, pair, actions, icons, defaultAccent, error} = useEditor()
+  const systemReduced = useSyncExternalStore(subscribe, () => reduced.matches)
+  const {light, accent, ink, reduceMotion} = status ?? {}
+  const motion = !systemReduced && !reduceMotion
+  const design = useMemo<ThemeConfig>(() => ({
+    algorithm: light ? theme.defaultAlgorithm : theme.darkAlgorithm,
+    token: accent ? {motion, colorPrimary: accent} : {motion},
+    components: accent ? {Button: {primaryColor: ink}} : undefined
+  }), [light, accent, ink, motion])
   if (!status) return null
   const count = status.connectedCount
   const connection = !status.serverReady ? status.serverStatus
     : count === 0 ? t('devices.noneConnected')
     : count === 1 ? t('devices.oneConnected')
     : t('devices.manyConnected').replace('{0}', String(count))
-  return <div className={'app' + (status.light ? ' light' : '')}
-    data-reduced={status.reduceMotion} data-scrollbars={status.alwaysShowScrollbars}
-    style={{'--accent':status.accent, '--ink':status.ink} as React.CSSProperties}>
-    <nav>
-      <strong className="brand"><Icon name="Grid"/>{t('app.name')}</strong>
-      <button aria-current={!!deck} onClick={() => !deck && send('tab','deck')}><Icon name="Monitor"/>{t('nav.deck')}</button>
-      <button aria-current={!!pair} title={connection} data-connected={count > 0} disabled={!status.serverReady} onClick={() => !pair && send('tab','devices')}>
-        <Icon name="QrCode"/>{t('devices.title')}</button>
-      <button aria-current={!!prefs} onClick={() => !prefs && send('tab','settings')}>
-        <Icon name="Settings"/>{t('app.settings')}</button>
-      {!count && status.serverReady && deck ? <button className="connect-phone" title={connection}
-        onClick={() => send('tab','devices')}><Icon name="Plus"/>{t('devices.connectPhone')}</button> :
-      <span role="status" title={connection} className={count > 0 ? 'online' : ''}>{connection}</span>}
-    </nav>
-    {error && <div role="alert">{error}</div>}
-    {deck && status.hasUpdate && <div className="notice"><Updates status={status}/></div>}
-    {deck && preview && <Workspace preview={preview} song={song} key={deck.profileId} status={status} deck={deck} actions={actions} icons={icons}/>}
-    {pair && <Devices pair={pair}/>}
-    {prefs && <Settings prefs={prefs} status={status} defaultAccent={defaultAccent}/>}
-  </div>
+  return <ConfigProvider theme={design}>
+    <App><Layout className="app"
+      data-reduced={!motion} data-scrollbars={status.alwaysShowScrollbars}
+      style={{colorScheme: light ? 'light' : 'dark'}}>
+      <nav className="topbar">
+        <Flex align="center" gap="small" className="brand"><Icon name="Grid"/><Typography.Text strong>{t('app.name')}</Typography.Text></Flex>
+        <Segmented value={pair ? 'devices' : prefs ? 'settings' : 'deck'} onChange={tab => send('tab',tab)}
+          options={[
+            {value:'deck', icon:<Icon name="Monitor"/>, label:t('nav.deck')},
+            {value:'devices', icon:<Icon name="QrCode"/>, label:t('devices.title'), disabled:!status.serverReady},
+            {value:'settings', icon:<Icon name="Settings"/>, label:t('app.settings')}
+          ]}/>
+        {!count && status.serverReady && deck ?
+          <Button type="primary" title={connection} onClick={() => send('tab','devices')}
+            icon={<Icon name="Plus"/>}>{t('devices.connectPhone')}</Button> :
+          <span role="status" title={connection}><Badge status={count ? 'success' : 'default'} text={connection}/></span>}
+      </nav>
+      {error && <Alert banner type="error" title={error}/>}
+      {deck && status.hasUpdate && <div className="notice"><Updates status={status}/></div>}
+      {deck && preview && <Workspace preview={preview} song={song} key={deck.profileId} status={status} deck={deck} actions={actions} icons={icons}/>}
+      {pair && <Devices pair={pair}/>}
+      {prefs && <Settings prefs={prefs} status={status} defaultAccent={defaultAccent}/>}
+    </Layout></App>
+  </ConfigProvider>
 }
 
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<Editor/>)
 send('ready')

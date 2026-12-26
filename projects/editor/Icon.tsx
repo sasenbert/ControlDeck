@@ -1,51 +1,59 @@
+import { Button, ColorPicker, Flex, Input, Popover, Slider, Typography } from 'antd'
 import { useState } from 'react'
-import { send, t, type Choice, type Deck } from './bridge'
+import { send, t, type Choice, type Deck, type Tile } from './bridge'
 import icons from './build/icons.json'
 
 const masks = new Map(Object.entries(icons).map(([id, svg]) =>
   [id, 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")']))
 
 export function Icon({name, color}: {name: string | null; color?: string | null}) {
-  return <i aria-hidden="true" style={{maskImage: masks.get(name ?? '') ?? masks.get('Grid'), color: color ?? undefined}}/>
+  return <i className="icon" aria-hidden="true" style={{maskImage: masks.get(name ?? '') ?? masks.get('Grid'), color: color ?? undefined}}/>
 }
 
-export function IconPicker({deck, icons}: {deck: Deck; icons: Choice[]}) {
+export function ColorButton({label, value, disabled, change}: {
+  label: string; value: string; disabled?: boolean; change: (hex: string) => void
+}) {
+  return <ColorPicker disabledAlpha disabled={disabled} value={value}
+    aria-label={label} onChangeComplete={color => change(color.toHexString())}/>
+}
+
+function Symbols({deck, icons, tile}: {deck: Deck; icons: Choice[]; tile: Tile}) {
   const [query, search] = useState('')
-  const tile = deck.tiles.find(k => k.selected)!
-  const selected = icons.find(item => (item.id ?? '') === deck.icon)
-  const matches = icons.filter(item => item.id && (item.name + ' ' + item.id).toLowerCase().includes(query.trim().toLowerCase()))
-  return <div className="icon-field">
-    <span>{t('deck.icon')}</span>
-    <button popoverTarget="icons" aria-label={t('deck.icon')}>
-      {tile.image ? <img src={'data:image/png;base64,' + tile.image} alt=""/> : <Icon name={tile.symbol} color={tile.iconColor}/>}
-      <span>{selected?.name ?? t('deck.icon')}</span><Icon name="ChevronDown"/>
-    </button>
-    <div id="icons" popover="auto"
-      onToggle={event => {
-        if (event.currentTarget.matches(':popover-open')) event.currentTarget.querySelector('input')?.focus()
-        else search('')
-      }}>
-      <input type="search" value={query} placeholder={t('deck.iconSearch')} aria-label={t('deck.iconSearch')}
-        onChange={event => search(event.target.value)}/>
-      <button aria-pressed={deck.icon === ''} onClick={() => send('icon','')}>{t('deck.iconAutomatic')}</button>
-      <div className="symbols">
-        {matches.map(item => <button key={item.id} title={item.name} aria-label={item.name}
-          aria-pressed={item.id === deck.icon} onClick={() => send('icon',item.id)}>
-          <Icon name={item.id}/>
-        </button>)}
-        {!matches.length && <p>{t('deck.noIcons')}</p>}
-      </div>
-      <div className="row">
-        <label>{t('deck.iconSize')} · {deck.iconSize}%
-          <input type="range" min="60" max="160" step="5" value={deck.iconSize}
-            onChange={event => send('iconSize', event.target.valueAsNumber)}/>
-        </label>
-        <input type="color" disabled={!!tile.image} aria-label={t('deck.iconColor')} title={t('deck.iconColor')}
-          value={deck.iconColor ?? '#ffffff'} onChange={event => send('iconColor',event.target.value)}/>
-        <button disabled={!deck.iconColor} onClick={() => send('iconColor','')} title={t('deck.iconReset')}>
-          <Icon name="ArrowClockwise"/>
-        </button>
-      </div>
+  const [size, setSize] = useState(deck.iconSize)
+  const term = query.trim().toLowerCase()
+  const matches = icons.filter(item => item.id && (item.name + ' ' + item.id).toLowerCase().includes(term))
+  return <Flex vertical gap={10} className="key-symbols">
+    <Input autoFocus allowClear value={query} prefix={<Icon name="Search"/>}
+      placeholder={t('deck.iconSearch')} aria-label={t('deck.iconSearch')} onChange={event => search(event.target.value)}/>
+    <Button type={deck.icon === '' ? 'primary' : 'default'} aria-pressed={deck.icon === ''}
+      onClick={() => send('icon','')}>{t('deck.iconAutomatic')}</Button>
+    <div key={term} className="symbol-grid scroll">
+      {matches.map(item => <Button key={item.id} title={item.name} aria-label={item.name}
+        type={item.id === deck.icon ? 'primary' : 'text'} aria-pressed={item.id === deck.icon}
+        icon={<Icon name={item.id}/>} onClick={() => send('icon',item.id)}/>)}
+      {!matches.length && <Typography.Text type="secondary">{t('deck.noIcons')}</Typography.Text>}
     </div>
-  </div>
+    <Flex align="center" gap={8}>
+      <div className="key-field">
+        <span>{t('deck.iconSize')} · {size}%</span>
+        <Slider min={60} max={160} step={5} value={size} ariaLabelForHandle={t('deck.iconSize')}
+          onChange={setSize} onChangeComplete={value => send('iconSize',value)}/>
+      </div>
+      <ColorButton label={t('deck.iconColor')} disabled={!!tile.image} value={deck.iconColor || '#ffffff'}
+        change={value => send('iconColor',value)}/>
+      <Button disabled={!deck.iconColor} onClick={() => send('iconColor','')} title={t('deck.iconReset')}
+        aria-label={t('deck.iconReset')} icon={<Icon name="ArrowClockwise"/>}/>
+    </Flex>
+  </Flex>
+}
+
+export function IconPicker({deck, icons, tile}: {deck: Deck; icons: Choice[]; tile: Tile}) {
+  const selected = icons.find(item => (item.id ?? '') === deck.icon)
+  return <Popover trigger="click" placement="top" destroyOnHidden content={<Symbols deck={deck} icons={icons} tile={tile}/>}>
+    <Button className="key-symbol" aria-label={t('deck.icon')}>
+      {tile.image ? <img src={'data:image/png;base64,' + tile.image} alt=""/> : <Icon name={tile.symbol}/>}
+      <span>{selected?.name ?? t('deck.icon')}</span>
+      <Icon name="ChevronDown"/>
+    </Button>
+  </Popover>
 }

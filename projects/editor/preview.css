@@ -1,0 +1,44 @@
+.phone-frame { width: min(100%, calc(100cqh * var(--ratio)), 1000px); container-type: inline-size; position: relative }
+.phone-content { position: absolute; inset: 0; background: black; color: white; --border: #373f49 }
+.phone-content[data-light=true] { background: white; color: black; --border: #d7dce2 }
+
+.phone-meter { position: absolute; display: flex; flex-wrap: wrap; align-content: center; overflow: hidden; font-variant-numeric: tabular-nums }
+.phone-meter > div { padding: 0 6em; min-width: 0 }
+.phone-meter > div > div:first-child { display: flex; justify-content: space-between; font-size: 11em; white-space: nowrap; line-height: 1.45; overflow: hidden }
+.phone-meter span { overflow: hidden; text-overflow: ellipsis; opacity: .75; margin-right: .25em }
+.meter-track { height: 3em; margin-top: 3em; border-radius: 4em; overflow: hidden; background: var(--border) }
+.meter-track b { height: 100%; display: block; background: var(--meter) }
+.preview { display: grid; position: absolute }
+.preview > .tile.ant-btn { height: auto; aspect-ratio: 1; width: 100%; min-height: 0; overflow: hidden; container-type: inline-size; padding: 2px }
+.tile-content { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; pointer-events: none }
+.tile-content > i { font-size: min(calc(26cqw * var(--size,1)), 52px) }
+.tile-content > span { font-size: clamp(9px, 12cqw, 13px); white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance }
+.tile img { width: calc(30cqw * var(--size,1)); aspect-ratio: 1; object-fit: contain }
+.tile, .library button { touch-action: none }
+.drag-source { opacity: .35 }
+.drag-preview { position: fixed; top: 0; left: 0; z-index: 100; pointer-events: none; container-type: inline-size }
+.drag-preview:not(.tile) { background: var(--ant-color-bg-elevated); white-space: normal }
+.tile.over { outline: 2px solid var(--ant-color-primary); outline-offset: 2px }
+.folder-mark { position: absolute; top: 6px; right: 7px; opacity: .8 }
+.tile .folder-mark i { font-size: 13px }
+.tile img.cover { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: cover; border-radius: 5px }
+.song { position: absolute; inset: auto 2px 2px; background: #080808df; color: white; display: flex; align-items: center; gap: 6px; text-align: left; padding: 5px 7px; border-radius: 0 0 5px 5px }
+.song div { min-width: 0; flex: 1 }
+@container (width < 105px) {
+  .tile .song { padding: 3px 4px; display: block }
+  .tile .song i { position: absolute; bottom: calc(100% + 2px); left: 0; padding: 3px; border-radius: 4px; background: #080808df; font-size: 12px }
+  .tile .song strong { font-size: clamp(9px, 13cqw, 12px) }
+  .tile .song small { font-size: clamp(8px, 11cqw, 11px) }
+}
+.tile .song i { font-size: 15px }
+.song strong, .song small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.song strong { font-size: 12px }
+.song small { color: #ccc }
+
+.stage {
+  flex: 1 0 180px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0,1fr);
+}

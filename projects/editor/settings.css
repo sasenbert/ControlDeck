@@ -1,0 +1,45 @@
+.management {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(20px, 3vw, 40px);
+}
+
+.management-content {
+  width: min(100%, 840px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.setting-row { padding-block: 18px }
+.setting-row > label { cursor: pointer; display: grid; gap: 3px }
+section.setting-row { display: grid; justify-items: start; gap: 12px }
+section.setting-row > .ant-flex { width: 100% }
+section.setting-row > .setting-row { padding: 0 }
+.obs-fields {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(195px, 1fr) 2fr;
+  gap: 16px;
+}
+
+.device-heading { padding-block: 14px }
+.device-heading + .ant-typography { display: block; padding-block: 16px }
+.device-info { min-width: 0; overflow-wrap: anywhere }
+.pairing {
+  display: grid;
+  grid-template-columns: clamp(200px, 25vw, 264px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 36px);
+  padding-block: 12px;
+}
+.pairing img { width: 100%; aspect-ratio: 1; image-rendering: pixelated }
+.update-status { font-variant-numeric: tabular-nums }
+
+@media (max-width: 680px) {
+  .obs-fields, .pairing { grid-template-columns: 1fr }
+  .pairing img { max-width: 220px; justify-self: center }
+}

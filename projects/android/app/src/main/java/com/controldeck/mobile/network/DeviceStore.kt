@@ -90,7 +90,7 @@ internal class DeviceStore(context: Context) {
                 Metric.entries.filterTo(mutableSetOf()) { it.name in saved }
             }?.ifEmpty { null } ?: Metric.defaults,
             monitorPosition = MonitorPosition.entries.find { it.name == values.getString("monitorPosition", null) }
-                ?: MonitorPosition.AUTO,
+                ?: MonitorPosition.BOTTOM,
             meterBars = values.getBoolean("meterBars", true),
             showMonitor = values.getBoolean("showMonitor", true),
             showArtwork = values.getBoolean("showArtwork", true),
