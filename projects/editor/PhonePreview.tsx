@@ -1,7 +1,7 @@
 import { t, type Display, type PhonePreview } from './bridge'
 
 export const sampleDisplay: Display = {
-  width: 800, height: 310, portrait: false, position: 'AUTO', bars: true, artwork: true,
+  width: 720, height: 370, portrait: false, position: 'AUTO', bars: true, artwork: true,
   light: false, accent: '#78E0C1', metrics: ['CPU','GPU','RAM','TEMPERATURE','MEMORY']
 }
 

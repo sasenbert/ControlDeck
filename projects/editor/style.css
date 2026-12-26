@@ -1,19 +1,19 @@
 *, *::before, *::after { box-sizing: border-box; user-select: none; -webkit-user-select: none }
 :root { --spring-ease: cubic-bezier(.34,1.56,.64,1) }
-body { margin: 0; background: #090909; font: 13px/1.5 'Geist Variable', 'Segoe UI Variable', 'Segoe UI', sans-serif }
+body { margin: 0; background: #101317; font: 13px/1.5 'Geist Variable', 'Segoe UI Variable', 'Segoe UI', sans-serif }
 .app {
   color-scheme: dark;
-  --bg: #090909; --panel: #111; --control: #1b1b1b; --line: #303030;
-  --text: #ededed; --muted: #a1a1a1; --tile: #1d1d1d; --hover: #252525;
-  --border: #414141; --field: #101010; --empty: #101010;
+  --bg: #101317; --panel: #191d23; --control: #22282f; --line: #303741;
+  --text: #eef1f5; --muted: #a6b0bd; --tile: #22282f; --hover: #2a313a;
+  --border: #414b56; --field: #15191e; --empty: #15191e;
   background: var(--bg); color: var(--text);
   height: 100dvh; display: flex; flex-direction: column; min-width: 420px;
   accent-color: var(--accent);
 }
 .light {
   color-scheme: light;
-  --bg: #fafafa; --panel: white; --control: white; --line: #e4e4e4;
-  --text: #171717; --muted: #616161; --tile: white; --hover: #eee;
+  --bg: #f3f5f7; --panel: white; --control: white; --line: #dce1e6;
+  --text: #18212b; --muted: #566473; --tile: white; --hover: #edf0f4;
   --border: #cecece; --field: white; --empty: #f5f5f5;
 }
 h1, h2, p { margin: 0 }
@@ -39,10 +39,14 @@ input[type=color] { padding: 3px; width: 43px }
 input[type=color]::-webkit-color-swatch { border: none; border-radius: 2px }
 input[type=checkbox] { width: 17px; height: 17px; min-height: 0; margin: 0 }
 textarea { resize: vertical }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 15px; letter-spacing: -.03em; margin-right: 28px }
+.brand i { font-size: 21px; color: var(--accent) }
+nav .connect-phone { margin-left: auto; color: var(--accent); background: color-mix(in srgb,var(--accent) 9%,transparent) }
 nav { padding: 0 22px; background: var(--panel); border-bottom: 1px solid var(--line); gap: 6px; flex: none }
 nav button, .library button, [popover] button, .controls button { background: transparent; border-color: transparent }
 nav button { position: relative; margin: 7px 0; padding: 7px 13px; color: var(--muted); font-weight: 500 }
-nav button[aria-current=true] { color: var(--text) }
+nav button[aria-current=true] { color: var(--text); background: var(--control) }
+nav button[aria-current=true] i { color: var(--accent) }
 nav button::after {
   content: ''; position: absolute; inset: auto 9px -8px; height: 2px;
   background: var(--accent); transform: scaleX(0);
@@ -53,9 +57,26 @@ nav span { font-size: 12px; margin-left: auto; margin-right: 8px; white-space: n
 nav span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: currentColor }
 .online::before { background: var(--accent) }
 .notice, [role=alert] { padding: 8px 22px; background: var(--panel) }
-.workspace { display: grid; grid-template-columns: minmax(0,1fr) clamp(252px,27vw,350px); min-height: 0; flex: 1 }
+.workspace { display: grid; grid-template-columns: clamp(224px,19vw,300px) minmax(0,1fr) clamp(275px,22vw,350px); grid-template-areas: "actions deck inspector"; min-height: 0; flex: 1 }
 .canvas, .library, .scroll { overflow: auto; min-height: 0 }
-.sheet { max-width: 920px; padding: 25px clamp(20px,4vw,60px); margin: auto }
+.canvas { grid-area: deck }
+.sheet { max-width: 1080px; padding: 22px clamp(16px,2.1vw,36px); margin: auto }
+.phone-choice { border-top: 1px solid var(--line); padding-top: 17px }
+.inspector { grid-area: inspector; background: var(--panel); align-content: start; padding: 22px 18px; border: 0; border-left: 1px solid var(--line); overflow: auto; min-width: 0; gap: 18px }
+.key-heading { display: flex; align-items: center; gap: 13px; overflow-wrap: anywhere }
+.key-heading small { color: var(--muted); font-size: 12px }
+.key-sample { flex: none; width: 52px; aspect-ratio: 1; background: var(--control); border: 1px solid var(--border); border-radius: 8px; display: grid; place-items: center }
+.key-sample i { font-size: 25px }
+.key-sample img { width: 32px; height: 32px; object-fit: contain }
+.key-actions:empty { display: none }
+.key-actions button:first-child { flex: 1 }
+.inspector .bottom { flex-wrap: wrap }
+.inspector .bottom label { flex-basis: 100% }
+.inspector .bottom button { flex: 1 }
+.inspector .fields { grid-template-columns: minmax(0,1fr) auto auto }
+.fields > label { grid-column: 1 / -1 }
+.layout-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.pref-menu { background: var(--panel) }
 .collection { flex: 1; min-width: 0; align-items: end; gap: 5px }
 .collection label, .row label, .row h2, .row span { flex: 1; min-width: 0; overflow-wrap: anywhere }
 [popover] {
@@ -66,9 +87,9 @@ nav span::before { content: ''; display: inline-block; width: 7px; height: 7px; 
 [popover] button { width: 100%; min-width: 135px; justify-content: start }
 .phone-choice { margin: 14px 0 8px; color: var(--muted); font-size: 12px; flex-wrap: wrap }
 .phone-choice :is(button,select) { min-height: 28px; padding: 3px 7px; max-width: 100% }
-.phone-frame { margin: 0 auto 8px; container-type: inline-size; position: relative; outline: 1px solid var(--line); border-radius: 7px }
-.phone-content { position: absolute; inset: 0; border-radius: inherit; background: #090909; color: #f4f4f4; --tile: #1b1b1b; --empty: #101010; --border: #383838 }
-.phone-content[data-light=true] { background: #fafafa; color: #171717; --tile: white; --empty: #f5f5f5; --border: #e0e0e0 }
+.phone-frame { margin: 16px auto 8px; container-type: inline-size; position: relative; outline: 1px solid var(--line); border-radius: 7px }
+.phone-content { position: absolute; inset: 0; border-radius: inherit; background: #101317; color: #f4f4f4; --tile: #22282f; --empty: #15191e; --border: #373f49 }
+.phone-content[data-light=true] { background: #f3f5f7; color: #171717; --tile: white; --empty: #f5f5f5; --border: #d7dce2 }
 .phone-content .tile { color: inherit; gap: 2px; padding: 2px }
 .phone-meter { position: absolute; display: flex; flex-wrap: wrap; align-content: center; overflow: hidden; font-variant-numeric: tabular-nums }
 .phone-meter > div { padding: 0 6em; min-width: 0 }
@@ -98,11 +119,11 @@ nav span::before { content: ''; display: inline-block; width: 7px; height: 7px; 
 .controls label { display: flex; align-items: center; justify-content: end; gap: 10px }
 section { border-top: 1px solid var(--line); padding-block: 18px; display: grid; gap: 14px; justify-items: start }
 section > :is(div,label), form { width: 100% }
-.fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto; gap: 9px; align-items: end }
+.fields { display: grid; gap: 9px; align-items: end }
 .bottom { align-items: end }
 .inspector input[type=range] { flex: 1; align-self: center; accent-color: var(--accent) }
 .inspector input[aria-invalid=true] { border-color: var(--accent) }
-aside { min-height: 0; display: flex; flex-direction: column; padding: 22px 14px 0; gap: 13px; background: var(--panel); border-left: 1px solid var(--line) }
+aside { grid-area: actions; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 22px 14px 0; gap: 13px; background: var(--panel); border-right: 1px solid var(--line) }
 aside h2 { padding-inline: 5px }
 summary { list-style: none; padding: 10px 8px; font-weight: 600; border-radius: 4px }
 summary i:last-child { margin-left: auto; font-size: 14px; transform: rotate(-90deg) }
@@ -110,6 +131,10 @@ details[open] summary i:last-child { transform: none }
 details { border-bottom: 1px solid var(--line); padding-block: 4px }
 .library button { justify-content: start; width: 100%; padding-left: 23px; text-align: left; white-space: normal; cursor: grab }
 .library button i { color: var(--muted) }
+.library summary i:first-child { color: var(--muted); font-size: 19px }
+.library details[open] summary { background: color-mix(in srgb,var(--accent) 7%,transparent) }
+.library summary { gap: 12px; font-size: 13px; font-weight: 500; padding-block: 13px }
+.library details[open] button:first-of-type { margin-top: 5px }
 .page { max-width: 760px; padding: 28px; margin: auto }
 .page h1, form, .page p, .page .bottom { margin-bottom: 16px }
 .page .check { font-size: 14px; color: var(--text) }
@@ -118,8 +143,28 @@ details { border-bottom: 1px solid var(--line); padding-block: 4px }
 .pair img { width: min(270px,100%); image-rendering: pixelated }
 .pair div { flex: 1; min-width: 240px }
 .pair label { margin: 18px 0 8px }
+@media (min-width: 781px) and (max-width: 1120px) {
+  .workspace { grid-template-columns: 235px minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto;
+    grid-template-areas: "actions deck" "actions inspector" }
+  .canvas { container-type: size }
+  .canvas .sheet { padding-block: 14px }
+  .canvas .phone-choice { margin-top: 10px; padding-top: 10px }
+  .canvas .phone-frame { margin-top: 10px; max-width: calc(max(190px, 100cqh - 204px) * var(--ratio)) }
+  .inspector { grid-template-columns: minmax(0,1fr) auto; max-height: 36dvh; border-left: 0; border-top: 1px solid var(--line); gap: 12px; padding-block: 14px }
+  .inspector > * { grid-column: 1 / -1 }
+  .inspector .key-heading { grid-column: 1 }
+  .inspector .key-actions { grid-column: 2; grid-row: 1; align-self: center }
+  .inspector .fields { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto }
+  .fields > label { grid-column: auto }
+  .inspector .bottom label { flex-basis: 200px }
+  .brand { margin-right: 6px }
+}
 @media (max-width: 780px) {
-  .workspace { display: block; overflow: auto }
+  .workspace { display: flex; flex-direction: column; overflow: auto }
+  .workspace > * { flex: none }
+  .canvas { order: -2 }
+  .inspector { order: -1 }
+  .brand, nav .connect-phone { display: none }
   .canvas { overflow: visible }
   aside { padding-bottom: 16px }
   nav span { display: none }
@@ -294,13 +339,13 @@ select::picker(select) { scrollbar-gutter: stable }
 }
 
 .preferences { flex: 1; min-height: 0; display: flex; flex-direction: column }
-.pref-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(0,1fr); width: min(100%, 1030px); margin-inline: auto }
+.pref-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(224px,19vw,300px) minmax(0,1fr) }
 .pref-menu { border-right: 1px solid var(--line); padding: 28px 16px; overflow: auto; scrollbar-gutter: stable }
 .pref-menu h1 { margin: 0 10px 24px; font-size: 21px }
 .pref-menu button { width: 100%; justify-content: start; color: var(--muted); background: transparent; border-color: transparent; margin-bottom: 4px; min-height: 39px }
 .pref-menu button[aria-current=true] { color: var(--text); background: var(--hover) }
 .pref-menu button[aria-current=true] i, .theme-choices button > i { color: var(--accent) }
-.pref-body { padding: 30px clamp(20px,4vw,48px) }
+.pref-body { width: min(100%, 840px); margin-inline: auto; padding: 30px clamp(20px,4vw,48px) }
 .pref-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px }
 .pref-body h2 { font-size: 22px; margin: 0 }
 .pref-heading small { display: flex; align-items: center; gap: 6px; color: var(--muted) }
@@ -320,8 +365,8 @@ select::picker(select) { scrollbar-gutter: stable }
 .theme-choices { display: flex; gap: 12px }
 .theme-choices button { width: min(46%,180px); display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 8px; background: var(--panel) }
 .theme-choices button[aria-pressed=true] { border-color: var(--accent) }
-.sample { grid-column: 1/-1; height: 76px; padding: 12px; background: #101010; border: 1px solid #303030; border-radius: 4px; display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 6px }
-.sample.day { background: #fafafa; border-color: #ddd }
+.sample { grid-column: 1/-1; height: 76px; padding: 12px; background: #15191e; border: 1px solid #303030; border-radius: 4px; display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 6px }
+.sample.day { background: #f3f5f7; border-color: #ddd }
 .sample i:not(:first-child) { width: 100%; height: 7px; background: #8885; border-radius: 2px }
 .sample i:nth-child(2) { width: 65%; background: currentColor }
 .sample i:nth-child(3) { grid-column: 2 }

@@ -70,7 +70,7 @@ function dispatch() {
 }
 export function send(command: string, value?: unknown, slot?: number, from?: number) {
   if (command === 'tab') clearTimeout(commitTimer)
-  if (['label','color','iconSize','iconColor'].includes(command)) {
+  if (['label','argument','color','iconSize','iconColor'].includes(command)) {
     clearTimeout(commitTimer)
     commitTimer = window.setTimeout(() => send('commit'), 280)
   }

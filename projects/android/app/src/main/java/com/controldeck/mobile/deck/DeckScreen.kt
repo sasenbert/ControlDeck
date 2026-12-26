@@ -93,18 +93,18 @@ import kotlinx.coroutines.launch
 
 private val dark = darkColorScheme(
     primary = Color(0xFF78E0C1), onPrimary = Color(0xFF0C3129),
-    background = Color(0xFF090909), onBackground = Color(0xFFF4F4F4),
-    surface = Color(0xFF1B1B1B), onSurface = Color(0xFFF4F4F4),
-    surfaceVariant = Color(0xFF252525), onSurfaceVariant = Color(0xFFBFC3CA),
-    surfaceContainerLowest = Color(0xFF101010), surfaceContainerLow = Color(0xFF0D0E10),
-    surfaceContainer = Color(0xFF1B1B1B), surfaceContainerHigh = Color(0xFF1B1E22),
-    surfaceContainerHighest = Color(0xFF252525), outline = Color(0xFF777E88), outlineVariant = Color(0xFF383838),
+    background = Color(0xFF101317), onBackground = Color(0xFFF4F4F4),
+    surface = Color(0xFF22282F), onSurface = Color(0xFFF4F4F4),
+    surfaceVariant = Color(0xFF2A3038), onSurfaceVariant = Color(0xFFBFC3CA),
+    surfaceContainerLowest = Color(0xFF15191E), surfaceContainerLow = Color(0xFF14181D),
+    surfaceContainer = Color(0xFF22282F), surfaceContainerHigh = Color(0xFF252C34),
+    surfaceContainerHighest = Color(0xFF2A3038), outline = Color(0xFF777E88), outlineVariant = Color(0xFF373F49),
 )
 private val light = lightColorScheme(
     primary = Color(0xFF126F59), onPrimary = Color.White,
-    background = Color(0xFFFAFAFA), onBackground = Color(0xFF171717),
+    background = Color(0xFFF3F5F7), onBackground = Color(0xFF171717),
     surface = Color.White, onSurface = Color(0xFF152730),
-    onSurfaceVariant = Color(0xFF4C626C), outlineVariant = Color(0xFFE0E0E0),
+    onSurfaceVariant = Color(0xFF4C626C), outlineVariant = Color(0xFFD7DCE2),
 )
 
 @Composable
@@ -291,21 +291,23 @@ internal fun DeckScreen(connection: DeckConnection, updates: AppUpdates, install
                     }
                 } else {
                     val density = androidx.compose.ui.platform.LocalDensity.current
-                    HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth().onSizeChanged { size ->
-                        connection.previewSize((size.width / density.density).toInt(), (size.height / density.density).toInt(), portrait)
-                    },
-                        pageSpacing = 8.dp, key = { pageIds[it] }) { screen ->
-                        val page = pages[screen]
-                        val position = tr("nav.position", screen + 1, pages.size)
-                        DeckGrid(page, deck, !pager.isScrollInProgress, position, portrait, preferences, press = { index ->
-                            val tile = page.keys[index]
-                            if (tile.isNavigation) {
-                                tap()
-                                navigate(tile)
-                            } else if (connection.press(profile, page, index, deck.configuration?.revision)) {
-                                tap()
-                            }
-                        })
+                    key(pager) {
+                        HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth().onSizeChanged { size ->
+                            connection.previewSize((size.width / density.density).toInt(), (size.height / density.density).toInt(), portrait)
+                        },
+                            pageSpacing = 8.dp, key = { pageIds[it] }) { screen ->
+                            val page = pages[screen]
+                            val position = tr("nav.position", screen + 1, pages.size)
+                            DeckGrid(page, deck, !pager.isScrollInProgress, position, portrait, preferences, press = { index ->
+                                val tile = page.keys.getOrNull(index) ?: return@DeckGrid
+                                if (tile.isNavigation) {
+                                    tap()
+                                    navigate(tile)
+                                } else if (connection.press(profile, page, index, deck.configuration?.revision)) {
+                                    tap()
+                                }
+                            })
+                        }
                     }
                 }
             }

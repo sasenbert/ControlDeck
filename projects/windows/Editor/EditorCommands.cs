@@ -85,11 +85,8 @@ public sealed partial class EditorViewModel
             case "resize":
                 var layout = request.GetProperty("value");
                 if (layout.GetProperty("pageId").GetString() != page.Id) throw new InvalidDataException();
-                if (layout.TryGetProperty("total", out var total))
-                    await ResizePage(total.GetInt32(), page.TilesPerScreen, page.Columns);
-                else
-                    await ResizePage(page.Keys.Length, layout.GetProperty("capacity").GetInt32(),
-                        layout.GetProperty("columns").GetInt32());
+                await ResizePage(layout.GetProperty("total").GetInt32(), layout.GetProperty("capacity").GetInt32(),
+                    layout.GetProperty("columns").GetInt32());
                 break;
             case "commit": SaveDraft(); break;
             case "clear": await Clear(); break;
