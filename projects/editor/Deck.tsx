@@ -25,11 +25,18 @@ function Collection({kind, items, selected, removable, folders = []}: {
     {kind === 'Page' && <Button title={t('deck.newPage')} aria-label={t('deck.newPage')}
       onClick={() => send('createPage')} icon={<Icon name="Plus"/>}/>}
     <Dropdown trigger={['click']} menu={{
-      onClick: ({key}) => send(key + kind),
+      onClick: ({key}) => send(key),
       items: [
-        ...(kind === 'Profile' ? [{key:'create', label:t('deck.create'), icon:<Icon name="Plus"/>}] : []),
-        {key:'rename', label:t('deck.rename'), icon:<Icon name="Pencil"/>},
-        {key:'delete', label:t('deck.remove'), danger:true, disabled:!removable, icon:<Icon name="Trash2"/>}
+        ...(kind === 'Profile' ? [{key:'createProfile', label:t('deck.create'), icon:<Icon name="Plus"/>}] : []),
+        {key:'rename'+kind, label:t('deck.rename'), icon:<Icon name="Pencil"/>},
+        ...(kind === 'Profile' ? [
+          {type:'divider' as const},
+          {key:'exportProfile', label:t('deck.exportProfile'), icon:<Icon name="Download"/>},
+          {key:'exportProfiles', label:t('deck.exportProfiles'), icon:<Icon name="Collections"/>},
+          {key:'importProfiles', label:t('deck.importProfiles'), icon:<Icon name="Upload"/>},
+          {type:'divider' as const}
+        ] : []),
+        {key:'delete'+kind, label:t('deck.remove'), danger:true, disabled:!removable, icon:<Icon name="Trash2"/>}
       ]
     }}>
       <Button title={menu} aria-label={menu}>•••</Button>

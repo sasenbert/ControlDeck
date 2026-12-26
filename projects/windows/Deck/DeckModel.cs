@@ -22,6 +22,10 @@ public sealed record DeckPage(string Id, string Name, DeckKey[] Keys, string? Na
     [JsonIgnore]
     public int ScreenCount => (Keys.Length + TilesPerScreen - 1) / TilesPerScreen;
 
+    // Older Android clients expect at least 15 entries per screen.
+    [JsonIgnore]
+    internal int WireTilesPerScreen => Math.Max(15, TilesPerScreen);
+
     [JsonIgnore]
     public string DisplayName => string.IsNullOrEmpty(NameKey) ? Name : Strings.Format(NameKey, 1);
 

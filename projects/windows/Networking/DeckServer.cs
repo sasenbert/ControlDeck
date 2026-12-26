@@ -232,8 +232,7 @@ internal sealed class DeckServer : IAsyncDisposable
             nameKey = page.ScreenCount == 1 ? page.NameKey : null,
             page.Columns, page.TilesPerScreen,
             tileCount = Math.Min(page.TilesPerScreen, page.Keys.Length - screen * page.TilesPerScreen),
-            // Keep the original 15-entry wire shape for smaller layouts.
-            keys = Enumerable.Range(screen * page.TilesPerScreen, Math.Max(15, page.TilesPerScreen))
+            keys = Enumerable.Range(screen * page.TilesPerScreen, page.WireTilesPerScreen)
                 .Select(index => WireKey(index < page.Keys.Length && index < (screen + 1) * page.TilesPerScreen ? page.Keys[index] : EmptyKey, profile))
         });
 

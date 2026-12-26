@@ -30,7 +30,7 @@ internal sealed class DiscordPipe(NamedPipeClientStream stream) : IDisposable
                 await session.Write(0, JsonSerializer.SerializeToUtf8Bytes(new { v = 1, client_id = DiscordOAuth.ClientId }), handshake.Token);
                 var ready = await session.Read(handshake.Token);
                 if (!ready.TryGetProperty("evt", out var evt) || evt.GetString() != "READY")
-                    throw new LocalizedError("discord.denied");
+                    throw new LocalizedError("discord.handshake");
                 return session;
             }
             // A restarting client can still own a stale slot while the new client is ready on another.
@@ -60,19 +60,37 @@ internal sealed class DiscordPipe(NamedPipeClientStream stream) : IDisposable
             var data = reply.GetProperty("data");
             if (reply.TryGetProperty("evt", out var evt) && evt.GetString() == "ERROR")
             {
-                var code = data.TryGetProperty("code", out var number) && number.TryGetInt32(out var n) ? n : 0;
-                throw new LocalizedError(code switch
-                {
-                    5003 => "discord.leaveFirst",
-                    4006 => "discord.permissions",
-                    4009 => "discord.reconnect",
-                    _ when cmd is "AUTHORIZE" or "AUTHENTICATE" => "discord.denied",
-                    _ => "discord.rpcError"
-                }, code);
+                throw CommandError(cmd, data);
             }
             if (reply.GetProperty("cmd").GetString() != cmd) throw new InvalidDataException();
             return data;
         }
+    }
+
+    internal static LocalizedError CommandError(string command, JsonElement data)
+    {
+        if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("code", out var number) ||
+            number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out var code))
+            return new("discord.failed");
+
+        // Never forward raw OAuth responses or account details to the editor.
+        var oauth = data.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.String
+            ? error.GetString() : null;
+        return new LocalizedError(code switch
+        {
+            4006 when command == "AUTHORIZE" => "discord.accessRestricted",
+            4006 => "discord.permissions",
+            4007 => "discord.invalidClient",
+            4008 => "discord.invalidOrigin",
+            4009 => "discord.reconnect",
+            4010 => "discord.invalidUser",
+            5000 when oauth == "invalid_scope" => "discord.invalidScope",
+            5000 when oauth == "access_denied" => "discord.accessDenied",
+            5003 => "discord.leaveFirst",
+            _ when command == "AUTHORIZE" => "discord.denied",
+            _ when command == "AUTHENTICATE" => "discord.authenticationFailed",
+            _ => "discord.rpcError"
+        }, code);
     }
 
     private async Task Write(int op, byte[] payload, CancellationToken cancel)

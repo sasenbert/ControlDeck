@@ -197,6 +197,22 @@ public sealed partial class ShellWindow : Window, IEditorDialogs
     async Task<string?> IEditorDialogs.PickImage() =>
         await PickFile([".png", ".jpg", ".jpeg", ".bmp", ".gif", ".ico", ".webp"]);
 
+    Task<bool> IEditorDialogs.ConfirmImport(string message) =>
+        Confirm(Strings.Get("deck.importTitle"), message, Strings.Get("deck.importAction"));
+
+    async Task<string?> IEditorDialogs.PickProfiles(bool save)
+    {
+        const string extension = ".controldeck";
+        if (!save) return await PickFile([extension]);
+        var picker = new Windows.Storage.Pickers.FileSavePicker
+        {
+            SuggestedFileName = $"ControlDeck-{DateTime.Now:yyyy-MM-dd-HHmmss}"
+        };
+        picker.FileTypeChoices.Add(Strings.Get("deck.profileFile"), new List<string> { extension });
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+        return (await picker.PickSaveFileAsync())?.Path;
+    }
+
     async Task<string?> IEditorDialogs.PickPath(bool folder, bool executable)
     {
         if (folder)

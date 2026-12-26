@@ -6,6 +6,17 @@ namespace ControlDeck.Deck;
 
 internal static class DeckImages
 {
+    internal static async Task ValidateThumbnail(string image)
+    {
+        if (image.Length > 128 * 1024) throw new InvalidDataException();
+        using var stream = new MemoryStream(Convert.FromBase64String(image));
+        using var input = stream.AsRandomAccessStream();
+        var decoder = await BitmapDecoder.CreateAsync(BitmapDecoder.PngDecoderId, input);
+        if (decoder.PixelWidth is 0 or > 96 || decoder.PixelHeight is 0 or > 96 || decoder.FrameCount != 1)
+            throw new InvalidDataException();
+        await decoder.GetPixelDataAsync();
+    }
+
     public static async Task<string> Import(string path)
     {
         using var stream = File.OpenRead(path);

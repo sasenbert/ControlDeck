@@ -77,6 +77,9 @@ public sealed partial class EditorViewModel
                 break;
             case "icon": SelectedIcon = Icons.First(i => (i.Id ?? "") == Value()); break;
             case "createProfile": await CreateProfile(); break;
+            case "exportProfile": await ExportProfiles(false); break;
+            case "exportProfiles": await ExportProfiles(true); break;
+            case "importProfiles": await ImportProfiles(); break;
             case "renameProfile": await RenameProfile(); break;
             case "deleteProfile": await DeleteProfile(); break;
             case "createPage": await CreatePage(); break;

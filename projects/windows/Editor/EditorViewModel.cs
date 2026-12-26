@@ -18,6 +18,8 @@ internal interface IEditorDialogs
     Task<string?> Name(string title, string initial);
     Task<bool> Confirm(string title, string message);
     Task<string?> PickImage();
+    Task<string?> PickProfiles(bool save);
+    Task<bool> ConfirmImport(string message);
     Task<string?> PickPath(bool folder, bool executable);
     Task<string?> ConfigureObs(string action, string argument);
 }
